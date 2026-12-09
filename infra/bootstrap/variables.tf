@@ -21,3 +21,15 @@ variable "github_repo" {
   type        = string
   default     = "aws-incident-agent"
 }
+
+variable "github_owner_id" {
+  description = "ID numérico del usuario de GitHub (sub inmutable)"
+  type        = string
+  default     = "130561111"
+}
+
+variable "github_repo_id" {
+  description = "ID numérico del repo (sub inmutable)"
+  type        = string
+  default     = "1490413355"
+}

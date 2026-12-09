@@ -1,6 +1,6 @@
 locals {
   oidc_arn = data.aws_iam_openid_connect_provider.github.arn
-  repo_sub = "repo:${var.github_owner}/${var.github_repo}"
+  repo_sub = "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repo}@${var.github_repo_id}"
 }
 
 # =========================================================
