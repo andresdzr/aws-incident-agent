@@ -19,7 +19,6 @@ resource "aws_budgets_budget" "monthly" {
   limit_amount = "3.0"
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
-  metrics      = ["UnblendedCost"]
 
   dynamic "notification" {
     for_each = local.budget_alerts
@@ -31,5 +30,9 @@ resource "aws_budgets_budget" "monthly" {
       threshold_type             = "PERCENTAGE"
       subscriber_email_addresses = [var.budget_email]
     }
+  }
+
+  lifecycle {
+    ignore_changes = [metrics]
   }
 }
