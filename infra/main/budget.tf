@@ -16,9 +16,10 @@ locals {
 resource "aws_budgets_budget" "monthly" {
   name         = "incident-agent-mensual"
   budget_type  = "COST"
-  limit_amount = "5.0"
+  limit_amount = "3.0"
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
+  metrics      = ["UnblendedCost"]
 
   dynamic "notification" {
     for_each = local.budget_alerts
