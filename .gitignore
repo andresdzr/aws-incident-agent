@@ -50,3 +50,5 @@ terraform.rc
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+
+infra/main/build/
