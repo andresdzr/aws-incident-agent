@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 
 HANDLER_PATH = Path(__file__).resolve().parents[1] / "app" / "diagnoser" / "handler.py"
@@ -47,3 +48,17 @@ def test_summary_tolerates_missing_fields():
 
     assert result["alarm_name"] is None
     assert result["function_name"] is None
+
+
+FIXTURE_PATH = Path(__file__).resolve().parent / "fixtures" / "alarm_event.json"
+
+
+def test_real_alarm_event_fixture():
+    event = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+
+    result = diagnoser.summarize(event)
+
+    assert event["detail-type"] == "CloudWatch Alarm State Change"
+    assert result["state"] == "ALARM"
+    assert result["alarm_name"].startswith("incident-agent-")
+    assert result["function_name"] == "incident-agent-demo-app"

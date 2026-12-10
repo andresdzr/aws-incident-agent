@@ -1,0 +1,47 @@
+{
+    "version":  "0",
+    "id":  "7c3499e7-094c-238b-764a-620a1812d205",
+    "detail-type":  "CloudWatch Alarm State Change",
+    "source":  "aws.cloudwatch",
+    "account":  "364424789352",
+    "time":  "2026-12-10T16:51:12Z",
+    "region":  "eu-west-1",
+    "resources":  [
+                      "arn:aws:cloudwatch:eu-west-1:364424789352:alarm:incident-agent-demo-app-errors"
+                  ],
+    "detail":  {
+                   "alarmName":  "incident-agent-demo-app-errors",
+                   "state":  {
+                                 "value":  "ALARM",
+                                 "reason":  "Threshold Crossed: 1 datapoint [10.0 (10/12/26 16:50:00)] was greater than or equal to the threshold (1.0).",
+                                 "reasonData":  "{\"version\":\"1.0\",\"queryDate\":\"2026-12-10T16:51:12.792+0000\",\"startDate\":\"2026-12-10T16:50:00.000+0000\",\"statistic\":\"Sum\",\"period\":60,\"recentDatapoints\":[10.0],\"threshold\":1.0,\"evaluatedDatapoints\":[{\"timestamp\":\"2026-12-10T16:50:00.000+0000\",\"sampleCount\":10.0,\"value\":10.0}]}",
+                                 "timestamp":  "2026-12-10T16:51:12.793+0000"
+                             },
+                   "previousState":  {
+                                         "value":  "OK",
+                                         "reason":  "Threshold Crossed: no datapoints were received for 1 period and 1 missing datapoint was treated as [NonBreaching].",
+                                         "reasonData":  "{\"version\":\"1.0\",\"queryDate\":\"2026-12-10T16:47:12.791+0000\",\"statistic\":\"Sum\",\"period\":60,\"recentDatapoints\":[],\"threshold\":1.0,\"evaluatedDatapoints\":[{\"timestamp\":\"2026-12-10T16:46:00.000+0000\"}]}",
+                                         "timestamp":  "2026-12-10T16:47:12.793+0000"
+                                     },
+                   "configuration":  {
+                                         "metrics":  [
+                                                         {
+                                                             "id":  "52d1306c-8722-cfee-9e27-1aae6a6ffb53",
+                                                             "metricStat":  {
+                                                                                "metric":  {
+                                                                                               "namespace":  "AWS/Lambda",
+                                                                                               "name":  "Errors",
+                                                                                               "dimensions":  {
+                                                                                                                  "FunctionName":  "incident-agent-demo-app"
+                                                                                                              }
+                                                                                           },
+                                                                                "period":  60,
+                                                                                "stat":  "Sum"
+                                                                            },
+                                                             "returnData":  true
+                                                         }
+                                                     ],
+                                         "description":  "La Lambda demo-app ha fallado al menos una vez en 1 minuto (incluye timeouts)."
+                                     }
+               }
+}
