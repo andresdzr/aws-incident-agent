@@ -106,7 +106,6 @@ data "aws_iam_policy_document" "deploy" {
   statement {
     sid = "ProjectServices"
     actions = [
-      "lambda:*",
       "apigateway:*",
       "dynamodb:*",
       "logs:*",
@@ -118,6 +117,12 @@ data "aws_iam_policy_document" "deploy" {
       "s3vectors:*",
     ]
     resources = ["*"]
+  }
+
+  statement {
+    sid       = "ProjectLambdas"
+    actions   = ["lambda:*"]
+    resources = ["arn:aws:lambda:*:${local.account_id}:function:${var.project}-*"]
   }
 
   statement {
