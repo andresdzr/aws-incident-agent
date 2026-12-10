@@ -10,3 +10,9 @@ variable "budget_email" {
   type        = string
   sensitive   = true
 }
+
+variable "project" {
+  description = "Prefijo para los nombres de todos los recursos"
+  type        = string
+  default     = "incident-agent"
+}

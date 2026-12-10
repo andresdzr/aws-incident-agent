@@ -1,8 +1,10 @@
 # Adopta el Budget creado a mano en la fase 0 (no lo recrea).
+/*
 import {
   to = aws_budgets_budget.monthly
   id = "364424789352:incident-agent-mensual"
 }
+*/
 
 locals {
   budget_alerts = [
