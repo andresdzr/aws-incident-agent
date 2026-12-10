@@ -49,6 +49,7 @@ def test_summary_tolerates_missing_fields():
     assert result["alarm_name"] is None
     assert result["function_name"] is None
 
+
 FIXTURE_PATH = Path(__file__).resolve().parent / "fixtures" / "alarm_event.json"
 
 
