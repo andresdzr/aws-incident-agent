@@ -45,3 +45,10 @@ terraform.rc
 
 # Planes de Terraform
 *.tfplan
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+infra/main/build/

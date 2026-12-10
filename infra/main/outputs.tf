@@ -1,0 +1,12 @@
+output "demo_api_url" {
+  description = "URL base del HTTP API de la demo app"
+  value       = aws_apigatewayv2_api.demo_app.api_endpoint
+}
+
+output "demo_app_function_name" {
+  value = aws_lambda_function.demo_app.function_name
+}
+
+output "fault_mode_parameter" {
+  value = aws_ssm_parameter.fault_mode.name
+}
