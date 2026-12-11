@@ -22,3 +22,14 @@ variable "bedrock_model_id" {
   type        = string
   default     = "eu.amazon.nova-2-lite-v1:0"
 }
+
+variable "agent_version" {
+  description = "v1 = evidencias fijas, v2 = agente con herramientas"
+  type        = string
+  default     = "v2"
+
+  validation {
+    condition     = contains(["v1", "v2"], var.agent_version)
+    error_message = "agent_version debe ser v1 o v2."
+  }
+}

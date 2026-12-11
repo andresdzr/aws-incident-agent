@@ -2,6 +2,7 @@
 
 import json
 import logging
+import os
 from datetime import UTC, datetime
 
 import evidence
@@ -9,8 +10,6 @@ import llm
 import notify
 import store
 from alarm import parse_alarm
-
-import os
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
