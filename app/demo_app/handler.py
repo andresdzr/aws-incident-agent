@@ -67,6 +67,16 @@ def create_item(event):
     return response(201, item)
 
 
+def record_audit(request_id):
+    """Función nueva de auditoría: en el despliegue se olvidó su permiso IAM (modo iam)."""
+    log("INFO", "recording_audit", request_id)
+    table.update_item(
+        Key={"id": "_audit"},
+        UpdateExpression="ADD hits :one",
+        ExpressionAttributeValues={":one": 1},
+    )
+
+
 def handler(event, context):
     request_id = context.aws_request_id
     route = event.get("routeKey", "")
@@ -76,6 +86,8 @@ def handler(event, context):
     if fault_mode == "timeout":
         log("INFO", "calling_slow_dependency", request_id)
         time.sleep(SLOW_DEPENDENCY_SECONDS)
+    elif fault_mode == "iam":
+        record_audit(request_id)
     elif fault_mode != "none":
         log("WARNING", "unknown_fault_mode", request_id, fault_mode=fault_mode)
 

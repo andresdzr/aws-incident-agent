@@ -15,7 +15,7 @@ resource "aws_dynamodb_table" "items" {
 
 resource "aws_ssm_parameter" "fault_mode" {
   name        = "/${var.project}/fault_mode"
-  description = "Interruptor de fallos de la demo app: none | timeout"
+  description = "Interruptor de fallos de la demo app: none | timeout | iam"
   type        = "String"
   value       = "none"
 

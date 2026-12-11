@@ -1,6 +1,8 @@
 import json
 
 import boto3
+import pytest
+from botocore.exceptions import ClientError
 from conftest import set_fault_mode
 
 
@@ -71,3 +73,15 @@ def test_logs_are_json_with_request_id(app, context, capsys):
     lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert {line["message"] for line in lines} >= {"request_received", "request_completed"}
     assert all(line["request_id"] == "req-123" for line in lines)
+
+
+def test_iam_mode_fails_with_access_denied(app, context, monkeypatch):
+    def denied(**kwargs):
+        error = {"Error": {"Code": "AccessDeniedException", "Message": "not authorized"}}
+        raise ClientError(error, "UpdateItem")
+
+    monkeypatch.setattr(app.table, "update_item", denied)
+    set_fault_mode(app, "iam")
+
+    with pytest.raises(ClientError, match="AccessDeniedException"):
+        call(app, context, "GET /items")
