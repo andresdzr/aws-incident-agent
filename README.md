@@ -17,7 +17,7 @@ flowchart LR
     demo -. metrics .-> alarms["CloudWatch<br/>Alarms"]
     alarms -->|state change| rule["EventBridge<br/>rule"]
     rule --> agent["Lambda<br/>diagnoser"]
-    agent -->|logs, metrics, config| cw["CloudWatch Logs,<br/>Metrics, Lambda API"]
+    agent -->|read-only tool calls| cw["CloudWatch Logs, Metrics,<br/>Lambda and IAM APIs"]
     agent -->|Converse API| bedrock["Amazon Bedrock<br/>Nova 2 Lite"]
     agent --> telegram["Telegram"]
     agent --> diagnoses[("DynamoDB<br/>diagnoses")]
@@ -26,28 +26,43 @@ flowchart LR
 ```
 
 1. A demo app (API Gateway + Lambda + DynamoDB) can be broken on purpose with
-   `scripts/break.ps1`. Today it injects a timeout.
+   `scripts/break.ps1`. Three faults: `timeout`, `iam` (a missing permission) and
+   `throttle` (reserved concurrency set to 0).
 2. CloudWatch alarms on `Errors`, `Duration` and `Throttles` change to `ALARM`.
 3. EventBridge sends the state change to the `diagnoser` Lambda.
-4. The agent takes a 5-minute lock per function in DynamoDB, so the two alarms
-   a single timeout raises become one incident.
-5. It collects evidence from the last 15 minutes: filtered and deduplicated logs,
-   per-minute metrics and the function configuration.
-6. It asks Amazon Nova 2 Lite (Bedrock Converse API) for a strict JSON diagnosis,
-   validates it, stores it with latency, tokens and cost, and sends it to Telegram.
+4. The agent takes a 5-minute lock per function in DynamoDB, so the alarms
+   a single fault raises become one incident.
+5. Amazon Nova 2 Lite investigates with four read-only tools (Bedrock Converse
+   tool use): logs, metrics, function configuration and the role's IAM policy,
+   including an `iam:SimulatePrincipalPolicy` check. The loop is capped at 5 tool
+   calls and 45 s. Setting `agent_version = "v1"` sends a fixed evidence bundle
+   (filtered logs, metrics and configuration) in a single call instead.
+6. It validates the JSON diagnosis, stores it with the tools used, latency, tokens
+   and cost, and sends it to Telegram.
 
 ## Results
 
-First end-to-end run with an injected timeout:
+Live runs on 2026-12-11, one injected fault each, with the tool-using agent (v2):
+
+| Fault | HTTP | Category / confidence | Root cause found | Tools | Cost |
+| --- | --- | --- | --- | --- | --- |
+| `iam` | 500 | `permisos` / high | Yes: action, table and minimal fix, confirmed with a policy simulation (`implicitDeny`) | 3 | $0.0031 |
+| `throttle` | 503 | `throttling` / high | Partly: cites reserved concurrency 0, but reads it as excess traffic | 4 | $0.0030 |
+| `timeout` | 500 | `timeout` / high | Partly: says it exceeds 3 s, not *why* | 3 | $0.0027 |
+
+The v1 agent (fixed evidence, one call) got the same three categories for about
+$0.001 and 1.4 s per diagnosis, but used fewer clues: it ignored the reserved
+concurrency it had been given. Both versions lack domain knowledge rather than
+data, which is what the runbooks on the roadmap address.
+
+Other measurements:
 
 | Metric | Value |
 | --- | --- |
 | Alarm to EventBridge | ~80 s (CloudWatch evaluation) |
-| Diagnosis (Bedrock call) | 1.8 s |
-| Tokens | 635 in, 287 out |
-| Cost per diagnosis | ~$0.001 |
-| Messages for 2 alarms | 1 (second alarm deduplicated) |
-| Category / confidence | `timeout` / high, citing the `REPORT ... Status: timeout` log line |
+| Diagnosis time | 1.2-1.5 s (v1), 3.9-4.6 s (v2) |
+| Messages per incident | 1, every time (duplicate alarms deduplicated) |
+| Invalid model output | 1 in 6 runs, recovered by the Lambda retry |
 
 ## Design decisions
 
@@ -60,6 +75,8 @@ First end-to-end run with an injected timeout:
   fails, the diagnosis is still stored with `notificado = false`.
 - **Least privilege.** The agent role has one statement per API call it makes,
   scoped to `incident-agent-*` resources and to a single Bedrock model.
+- **Read-only agent.** Every tool only reads, and a tool call is rejected unless it
+  names an `incident-agent-*` resource, even if a log line tells the model otherwise.
 - **Untrusted input.** Logs are passed to the model inside `<evidencias>` tags and
   treated as data. Only environment variable names, never values, leave the account.
 - **No long-lived credentials.** GitHub Actions deploys through OIDC roles (plan on
@@ -70,7 +87,7 @@ First end-to-end run with an injected timeout:
 
 ```
 app/demo_app/      Demo Lambda that can be broken on purpose
-app/diagnoser/     The agent: alarm, evidence, llm, notify, store, handler
+app/diagnoser/     The agent: alarm, evidence, tools, llm, notify, store, handler
 infra/bootstrap/   State bucket, OIDC roles, applied once by hand
 infra/main/        Everything else, applied by GitHub Actions
 scripts/           break.ps1, fix.ps1, send-requests.ps1
@@ -91,7 +108,7 @@ a Telegram bot.
 4. Break the demo, wait about two minutes, then fix it:
 
    ```powershell
-   .\scripts\break.ps1 timeout
+   .\scripts\break.ps1 iam   # or timeout, throttle
    .\scripts\fix.ps1
    ```
 
@@ -99,6 +116,6 @@ Tests run offline: `pytest -q`.
 
 ## Roadmap
 
-- More fault types (permissions, throttling, dependency errors)
 - Runbooks retrieved with RAG on S3 Vectors to explain *why*, not only *what*
 - Evaluation set to compare models on accuracy, latency and cost
+- Forced structured output (a `submit_diagnosis` tool) instead of parsing free text
