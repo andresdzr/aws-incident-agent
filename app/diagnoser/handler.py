@@ -10,6 +10,8 @@ import notify
 import store
 from alarm import parse_alarm
 
+import os
+
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
@@ -26,8 +28,12 @@ def handler(event, context):
         return {"status": "duplicate"}
 
     try:
-        evidences = evidence.collect(alarm.function_name, until=datetime.now(UTC))
-        result = llm.diagnose(alarm, evidences)
+        now = datetime.now(UTC)
+        if os.environ.get("AGENT_VERSION", "v2") == "v1":
+            evidences = evidence.collect(alarm.function_name, until=now)
+            result = llm.diagnose(alarm, evidences)
+        else:
+            result = llm.diagnose_with_tools(alarm, until=now)
     except Exception:
         store.release_lock(alarm.function_name)
         raise
