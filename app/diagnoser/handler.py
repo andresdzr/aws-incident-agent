@@ -1,27 +1,45 @@
+"""Alarma -> candado -> evidencias -> Bedrock -> Telegram -> DynamoDB."""
+
 import json
+import logging
+from datetime import UTC, datetime
 
+import evidence
+import llm
+import notify
+import store
+from alarm import parse_alarm
 
-def summarize(event: dict) -> dict:
-    """Extrae de un evento 'CloudWatch Alarm State Change' lo que le importa al agente."""
-    detail = event.get("detail", {})
-    state = detail.get("state", {})
-
-    dimensions = {}
-    for metric in detail.get("configuration", {}).get("metrics", []):
-        dimensions.update(metric.get("metricStat", {}).get("metric", {}).get("dimensions", {}))
-
-    return {
-        "alarm_name": detail.get("alarmName"),
-        "state": state.get("value"),
-        "previous_state": detail.get("previousState", {}).get("value"),
-        "reason": state.get("reason"),
-        "function_name": dimensions.get("FunctionName"),
-        "event_time": event.get("time"),
-    }
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
 
 
 def handler(event, context):
-    summary = summarize(event)
-    print(json.dumps({"level": "INFO", "message": "alarm_received", **summary}))
-    print(json.dumps({"level": "INFO", "message": "raw_event", "event": event}))
-    return summary
+    try:
+        alarm = parse_alarm(event)
+    except (KeyError, ValueError) as err:
+        logger.warning("Evento ignorado: %s", err)
+        return {"status": "ignored"}
+
+    if not store.acquire_lock(alarm.function_name):
+        logger.info("Incidencia ya en curso para %s (alarma %s)", alarm.function_name, alarm.name)
+        return {"status": "duplicate"}
+
+    try:
+        evidences = evidence.collect(alarm.function_name, until=datetime.now(UTC))
+        result = llm.diagnose(alarm, evidences)
+    except Exception:
+        store.release_lock(alarm.function_name)
+        raise
+
+    result["alarma"] = alarm.name
+    result["notificado"] = False
+    try:
+        notify.send(notify.format_message(alarm, result))
+        result["notificado"] = True
+    except Exception:
+        logger.exception("Fallo al enviar a Telegram; el diagnóstico se guarda igualmente")
+
+    store.save_diagnosis(alarm.function_name, alarm.timestamp.isoformat(), result)
+    logger.info(json.dumps({"funcion": alarm.function_name, **result}, ensure_ascii=False))
+    return {"status": "diagnosed", "categoria": result["diagnostico"]["categoria"]}

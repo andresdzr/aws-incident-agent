@@ -16,3 +16,9 @@ variable "project" {
   type        = string
   default     = "incident-agent"
 }
+
+variable "bedrock_model_id" {
+  description = "Perfil de inferencia de Bedrock que usa el agente"
+  type        = string
+  default     = "eu.amazon.nova-2-lite-v1:0"
+}
