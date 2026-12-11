@@ -1,5 +1,9 @@
+data "aws_caller_identity" "current" {}
+
 locals {
-  diagnoser_name = "${var.project}-diagnoser"
+  diagnoser_name     = "${var.project}-diagnoser"
+  account_id         = data.aws_caller_identity.current.account_id
+  bedrock_base_model = trimprefix(var.bedrock_model_id, "eu.")
 }
 
 # --- Empaquetado ---------------------------------------------------------
@@ -29,6 +33,54 @@ data "aws_iam_policy_document" "diagnoser" {
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
     resources = ["${aws_cloudwatch_log_group.diagnoser.arn}:*"]
   }
+
+  statement {
+    sid     = "ReadProjectLambdaLogs"
+    actions = ["logs:FilterLogEvents"]
+    resources = [
+      "arn:aws:logs:${var.region}:${local.account_id}:log-group:/aws/lambda/${var.project}-*",
+      "arn:aws:logs:${var.region}:${local.account_id}:log-group:/aws/lambda/${var.project}-*:*",
+    ]
+  }
+
+  statement {
+    sid       = "ReadProjectLambdaConfig"
+    actions   = ["lambda:GetFunctionConfiguration"]
+    resources = ["arn:aws:lambda:${var.region}:${local.account_id}:function:${var.project}-*"]
+  }
+
+  statement {
+    sid       = "ReadMetrics"
+    actions   = ["cloudwatch:GetMetricData"]
+    resources = ["*"] # GetMetricData no admite permisos por recurso
+  }
+
+  statement {
+    sid     = "InvokeModel"
+    actions = ["bedrock:InvokeModel"]
+    resources = [
+      "arn:aws:bedrock:${var.region}:${local.account_id}:inference-profile/${var.bedrock_model_id}",
+      "arn:aws:bedrock:*::foundation-model/${local.bedrock_base_model}",
+    ]
+  }
+
+  statement {
+    sid       = "ReadTelegramSecrets"
+    actions   = ["ssm:GetParameters"]
+    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter/${var.project}/telegram/*"]
+  }
+
+  statement {
+    sid       = "DiagnosesTable"
+    actions   = ["dynamodb:PutItem", "dynamodb:DeleteItem"]
+    resources = [aws_dynamodb_table.diagnoses.arn]
+  }
+
+  statement {
+    sid       = "FailedEventsToDlq"
+    actions   = ["sqs:SendMessage"]
+    resources = [aws_sqs_queue.diagnoser_dlq.arn]
+  }
 }
 
 resource "aws_iam_role_policy" "diagnoser" {
@@ -44,14 +96,36 @@ resource "aws_lambda_function" "diagnoser" {
   runtime          = "python3.13"
   architectures    = ["arm64"]
   handler          = "handler.handler"
-  memory_size      = 128
-  timeout          = 10
+  memory_size      = 256
+  timeout          = 60
   filename         = data.archive_file.diagnoser.output_path
   source_code_hash = data.archive_file.diagnoser.output_base64sha256
+
+  environment {
+    variables = {
+      TABLE_NAME = aws_dynamodb_table.diagnoses.name
+      MODEL_ID   = var.bedrock_model_id
+    }
+  }
 
   logging_config {
     log_format = "Text"
     log_group  = aws_cloudwatch_log_group.diagnoser.name
+  }
+
+  depends_on = [aws_iam_role_policy.diagnoser]
+}
+
+# --- Invocación asíncrona: reintentos propios y destino de fallos ----------
+resource "aws_lambda_function_event_invoke_config" "diagnoser" {
+  function_name                = aws_lambda_function.diagnoser.function_name
+  maximum_retry_attempts       = 1
+  maximum_event_age_in_seconds = 900
+
+  destination_config {
+    on_failure {
+      destination = aws_sqs_queue.diagnoser_dlq.arn
+    }
   }
 
   depends_on = [aws_iam_role_policy.diagnoser]
