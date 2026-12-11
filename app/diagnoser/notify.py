@@ -28,6 +28,9 @@ def format_message(alarm: Alarm, result: dict) -> str:
     evidences = "\n".join(
         f"• <code>{html.escape(line[:MAX_EVIDENCE_CHARS])}</code>" for line in d["evidencias"]
     )
+    tools_used = (
+        f" · {len(result['herramientas'])} herramientas" if "herramientas" in result else ""
+    )
     return (
         f"<b>Incidencia en {html.escape(alarm.function_name)}</b>\n"
         f"Alarma: {html.escape(alarm.name)} · {alarm.timestamp:%Y-%m-%d %H:%M} UTC\n"
@@ -37,7 +40,8 @@ def format_message(alarm: Alarm, result: dict) -> str:
         f"<b>Solución propuesta</b>\n{html.escape(d['solucion_propuesta'])}\n\n"
         f"<i>{result['modelo']} · {result['latencia_ms'] / 1000:.1f} s · "
         f"{result['tokens_entrada']}+{result['tokens_salida']} tokens · "
-        f"{result['coste_usd']:.4f} $</i>"
+        f"{result['coste_usd']:.4f} $"
+        f"{tools_used}</i>"
     )
 
 

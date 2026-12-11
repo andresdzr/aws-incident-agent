@@ -7,9 +7,14 @@ $ErrorActionPreference = "Stop"
 $tf = Join-Path (Split-Path $PSScriptRoot -Parent) "infra/main"
 $api = terraform "-chdir=$tf" output -raw demo_api_url
 $param = terraform "-chdir=$tf" output -raw fault_mode_parameter
+$fn = terraform "-chdir=$tf" output -raw demo_app_function_name
 
 aws ssm put-parameter --name $param --value none --overwrite --profile $AwsProfile | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "No se pudo cambiar $param" }
+
+# Quita la concurrencia reservada (si no hay, no falla)
+aws lambda delete-function-concurrency --function-name $fn --profile $AwsProfile
+if ($LASTEXITCODE -ne 0) { throw "No se pudo quitar la concurrencia reservada de $fn" }
 
 $sw = [Diagnostics.Stopwatch]::StartNew()
 do {

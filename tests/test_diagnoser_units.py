@@ -139,3 +139,81 @@ def test_format_message_escapes_html():
     text = notify.format_message(ALARM, result)
     assert "Usar &lt;b&gt; &amp; &lt;/b&gt;" in text
     assert "incident-agent-demo" in text
+
+
+# --- llm.py v2: agente con herramientas ---
+
+
+class ScriptedBedrock:
+    """Devuelve una respuesta preparada por cada llamada a converse."""
+
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def converse(self, **kwargs):
+        self.calls.append(kwargs)
+        return self.responses.pop(0)
+
+
+def tool_use_response(*names):
+    content = [
+        {"toolUse": {"toolUseId": f"t{i}", "name": name, "input": {"function": "incident-agent-x"}}}
+        for i, name in enumerate(names)
+    ]
+    return {
+        "stopReason": "tool_use",
+        "output": {"message": {"role": "assistant", "content": content}},
+        "usage": {"inputTokens": 100, "outputTokens": 10},
+    }
+
+
+FINAL = {
+    "stopReason": "end_turn",
+    "output": {"message": {"role": "assistant", "content": [{"text": GOOD_JSON}]}},
+    "usage": {"inputTokens": 300, "outputTokens": 50},
+}
+
+
+def test_agent_runs_tools_and_returns_diagnosis(monkeypatch):
+    fake = ScriptedBedrock([tool_use_response("get_logs"), FINAL])
+    monkeypatch.setattr(llm, "_client", lambda: fake)
+    monkeypatch.setattr(llm.tools, "run", lambda name, args, until: ({"result": ["x"]}, "success"))
+
+    result = llm.diagnose_with_tools(ALARM, until=ALARM.timestamp)
+
+    assert result["diagnostico"]["categoria"] == "timeout"
+    assert result["herramientas"] == ["get_logs"]
+    assert result["version"] == "v2"
+    assert result["tokens_entrada"] == 400
+    tool_result = fake.calls[1]["messages"][2]["content"][0]["toolResult"]
+    assert tool_result == {
+        "toolUseId": "t0",
+        "content": [{"json": {"result": ["x"]}}],
+        "status": "success",
+    }
+
+
+def test_agent_stops_running_tools_after_limit(monkeypatch):
+    many = tool_use_response(*["get_logs"] * (llm.MAX_TOOL_CALLS + 2))
+    fake = ScriptedBedrock([many, FINAL])
+    monkeypatch.setattr(llm, "_client", lambda: fake)
+    monkeypatch.setattr(llm.tools, "run", lambda name, args, until: ({"result": []}, "success"))
+
+    result = llm.diagnose_with_tools(ALARM, until=ALARM.timestamp)
+
+    assert len(result["herramientas"]) == llm.MAX_TOOL_CALLS
+    statuses = [b["toolResult"]["status"] for b in fake.calls[1]["messages"][2]["content"]]
+    assert statuses.count("error") == 2
+
+
+def test_agent_gives_low_confidence_when_it_never_answers(monkeypatch):
+    fake = ScriptedBedrock([tool_use_response("get_logs")] * llm.MAX_TURNS)
+    monkeypatch.setattr(llm, "_client", lambda: fake)
+    monkeypatch.setattr(llm.tools, "run", lambda name, args, until: ({"result": []}, "success"))
+
+    result = llm.diagnose_with_tools(ALARM, until=ALARM.timestamp)
+
+    assert result["diagnostico"]["categoria"] == "desconocido"
+    assert result["diagnostico"]["confianza"] == "baja"
+    assert len(fake.calls) == llm.MAX_TURNS

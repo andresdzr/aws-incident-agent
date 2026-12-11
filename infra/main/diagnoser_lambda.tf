@@ -45,8 +45,20 @@ data "aws_iam_policy_document" "diagnoser" {
 
   statement {
     sid       = "ReadProjectLambdaConfig"
-    actions   = ["lambda:GetFunctionConfiguration"]
+    actions   = ["lambda:GetFunctionConfiguration", "lambda:GetFunctionConcurrency"]
     resources = ["arn:aws:lambda:${var.region}:${local.account_id}:function:${var.project}-*"]
+  }
+
+  statement {
+    sid = "ReadProjectRolePolicies"
+    actions = [
+      "iam:GetRole",
+      "iam:ListRolePolicies",
+      "iam:GetRolePolicy",
+      "iam:ListAttachedRolePolicies",
+      "iam:SimulatePrincipalPolicy",
+    ]
+    resources = ["arn:aws:iam::${local.account_id}:role/${var.project}-*"]
   }
 
   statement {
@@ -103,8 +115,9 @@ resource "aws_lambda_function" "diagnoser" {
 
   environment {
     variables = {
-      TABLE_NAME = aws_dynamodb_table.diagnoses.name
-      MODEL_ID   = var.bedrock_model_id
+      TABLE_NAME    = aws_dynamodb_table.diagnoses.name
+      MODEL_ID      = var.bedrock_model_id
+      AGENT_VERSION = var.agent_version
     }
   }
 

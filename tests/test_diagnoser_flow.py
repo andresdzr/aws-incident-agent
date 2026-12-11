@@ -56,6 +56,7 @@ def test_save_diagnosis_converts_floats(table):
 def wired(diagnoser_handler, monkeypatch):
     """Sustituye evidencias, Bedrock y Telegram por versiones falsas y apunta los envíos."""
     sent = []
+    monkeypatch.setenv("AGENT_VERSION", "v1")
     monkeypatch.setattr(diagnoser_handler.evidence, "collect", lambda fn, until: {"logs": []})
     monkeypatch.setattr(diagnoser_handler.llm, "diagnose", lambda alarm, ev: fake_result())
     monkeypatch.setattr(diagnoser_handler.notify, "send", sent.append)
@@ -102,3 +103,13 @@ def test_ok_event_is_ignored_without_error(table, wired, alarm_event):
     alarm_event["detail"]["state"]["value"] = "OK"
     assert handler.handler(alarm_event, None)["status"] == "ignored"
     assert sent == []
+
+
+def test_v2_uses_agent_with_tools(table, wired, alarm_event, monkeypatch):
+    handler, sent = wired
+    monkeypatch.setenv("AGENT_VERSION", "v2")
+    result = {**fake_result(), "herramientas": ["get_logs"]}
+    monkeypatch.setattr(handler.llm, "diagnose_with_tools", lambda alarm, until: result)
+
+    assert handler.handler(alarm_event, None)["status"] == "diagnosed"
+    assert "1 herramientas" in sent[0]

@@ -38,13 +38,15 @@ def collect(function_name: str, until: datetime) -> dict:
     }
 
 
-def get_logs(function_name: str, since: datetime, until: datetime) -> list[str]:
+def get_logs(
+    function_name: str, since: datetime, until: datetime, pattern: str = LOG_PATTERN
+) -> list[str]:
     paginator = _client("logs").get_paginator("filter_log_events")
     pages = paginator.paginate(
         logGroupName=f"/aws/lambda/{function_name}",
         startTime=int(since.timestamp() * 1000),
         endTime=int(until.timestamp() * 1000),
-        filterPattern=LOG_PATTERN,
+        filterPattern=pattern,
         PaginationConfig={"MaxItems": 500},
     )
     messages = [event["message"].strip() for page in pages for event in page["events"]]
@@ -63,7 +65,9 @@ def dedupe_lines(messages: list[str]) -> list[str]:
     return lines[:MAX_LOG_LINES]
 
 
-def get_metrics(function_name: str, since: datetime, until: datetime) -> list[str]:
+def get_metrics(
+    function_name: str, since: datetime, until: datetime, metrics: list = METRICS
+) -> list[str]:
     queries = [
         {
             "Id": name.lower(),
@@ -78,7 +82,7 @@ def get_metrics(function_name: str, since: datetime, until: datetime) -> list[st
                 "Stat": stat,
             },
         }
-        for name, stat in METRICS
+        for name, stat in metrics
     ]
     response = _client("cloudwatch").get_metric_data(
         MetricDataQueries=queries,
@@ -97,7 +101,12 @@ def get_metrics(function_name: str, since: datetime, until: datetime) -> list[st
 
 
 def get_config(function_name: str) -> dict:
-    config = _client("lambda").get_function_configuration(FunctionName=function_name)
+    lambda_client = _client("lambda")
+    config = lambda_client.get_function_configuration(FunctionName=function_name)
+    # Sin concurrencia reservada, la respuesta no trae la clave: usa el límite de la cuenta
+    reserved = lambda_client.get_function_concurrency(FunctionName=function_name).get(
+        "ReservedConcurrentExecutions"
+    )
     return {
         "runtime": config.get("Runtime"),
         "timeout_s": config["Timeout"],
@@ -105,4 +114,5 @@ def get_config(function_name: str) -> dict:
         "role": config["Role"].split("/")[-1],
         "last_modified": config["LastModified"],
         "env_var_names": sorted(config.get("Environment", {}).get("Variables", {})),
+        "reserved_concurrency": "sin reservar" if reserved is None else reserved,
     }
