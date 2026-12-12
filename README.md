@@ -23,6 +23,9 @@ flowchart LR
     agent --> diagnoses[("DynamoDB<br/>diagnoses")]
     rule -. delivery failed .-> dlq["SQS DLQ"]
     agent -. failed after retry .-> dlq
+    agent -->|search_runbooks| vectors[("S3 Vectors<br/>runbook index")]
+    repo["runbooks/*.md"] -->|deploy: Titan V2 embeddings| vectors
+    agent -. query embedding .-> titan["Bedrock<br/>Titan Embeddings V2"]
 ```
 
 1. A demo app (API Gateway + Lambda + DynamoDB) can be broken on purpose with
@@ -32,28 +35,35 @@ flowchart LR
 3. EventBridge sends the state change to the `diagnoser` Lambda.
 4. The agent takes a 5-minute lock per function in DynamoDB, so the alarms
    a single fault raises become one incident.
-5. Amazon Nova 2 Lite investigates with four read-only tools (Bedrock Converse
-   tool use): logs, metrics, function configuration and the role's IAM policy,
-   including an `iam:SimulatePrincipalPolicy` check. The loop is capped at 5 tool
-   calls and 45 s. Setting `agent_version = "v1"` sends a fixed evidence bundle
-   (filtered logs, metrics and configuration) in a single call instead.
+5. Amazon Nova 2 Lite investigates with five read-only tools (Bedrock Converse
+   tool use): logs, metrics, function configuration, the role's IAM policy
+   (including an `iam:SimulatePrincipalPolicy` check) and `search_runbooks`, a
+   semantic search over the team's runbooks in S3 Vectors. The loop is capped at 6
+   tool calls and 45 s. The diagnosis must name the runbook it follows, and only a
+   runbook the search actually returned is accepted. Setting `agent_version = "v1"`
+   sends a fixed evidence bundle in a single call instead.
 6. It validates the JSON diagnosis, stores it with the tools used, latency, tokens
    and cost, and sends it to Telegram.
+7. Runbooks live in `runbooks/*.md`. On every deploy, `scripts/ingest_runbooks.py`
+   splits them by section, embeds each chunk with Titan Text Embeddings V2 (1024
+   dimensions) and upserts it into the S3 Vectors index, deleting chunks that no
+   longer exist. Editing a runbook and merging is enough to update the agent.
 
 ## Results
 
-Live runs on 2026-12-11, one injected fault each, with the tool-using agent (v2):
+Live runs on 2026-12-12, one injected fault each, tool-using agent with runbooks:
 
-| Fault | HTTP | Category / confidence | Root cause found | Tools | Cost |
-| --- | --- | --- | --- | --- | --- |
-| `iam` | 500 | `permisos` / high | Yes: action, table and minimal fix, confirmed with a policy simulation (`implicitDeny`) | 3 | $0.0031 |
-| `throttle` | 503 | `throttling` / high | Partly: cites reserved concurrency 0, but reads it as excess traffic | 4 | $0.0030 |
-| `timeout` | 500 | `timeout` / high | Partly: says it exceeds 3 s, not *why* | 3 | $0.0027 |
+| Fault | HTTP | Category / confidence | Runbook cited | Root cause found | Tools | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| `throttle` | 503 | `throttling` / high | `lambda-throttling-reserved-concurrency` | Yes: function disabled by reserved concurrency 0, fix with `delete-function-concurrency` | 4 | $0.0033 |
+| `iam` | 500 | `permisos` / high | `iam-access-denied-missing-action` | Yes: action, table and minimal fix, confirmed with a policy simulation | 5 | $0.0050 |
+| `timeout` | 500 | `timeout` / high | `lambda-timeout-slow-dependency` | Partly: names a slow dependency as the likely cause but does not confirm it in the INFO logs | 3-5 | $0.0037-0.0041 |
 
-The v1 agent (fixed evidence, one call) got the same three categories for about
-$0.001 and 1.4 s per diagnosis, but used fewer clues: it ignored the reserved
-concurrency it had been given. Both versions lack domain knowledge rather than
-data, which is what the runbooks on the roadmap address.
+Before the runbooks (2026-12-11), the same agent read reserved concurrency 0 as
+excess traffic and suggested raising concurrency; the runbook fixed that for about
+$0.0003 more per diagnosis. Indexing all nine runbooks (45 chunks) costs 3,483
+embedding tokens, under $0.0001. The fixed-evidence v1 agent costs about $0.001 per
+diagnosis and gets the same categories with fewer clues.
 
 Other measurements:
 
@@ -79,6 +89,12 @@ Other measurements:
   names an `incident-agent-*` resource, even if a log line tells the model otherwise.
 - **Untrusted input.** Logs are passed to the model inside `<evidencias>` tags and
   treated as data. Only environment variable names, never values, leave the account.
+- **Own RAG pipeline, not a Knowledge Base.** Chunking, embeddings and upserts are
+  about 100 lines of Python, run in CI and unit-tested. The chunk text is stored as
+  non-filterable vector metadata, so there is no extra S3 bucket: git is the source
+  of truth for runbooks.
+- **Citations are checked.** The model can only cite a runbook that a search in the
+  same diagnosis returned; anything else is stored as `null`.
 - **No long-lived credentials.** GitHub Actions deploys through OIDC roles (plan on
   pull requests, apply on `main`). The Telegram token lives in SSM Parameter Store
   as a SecureString.
@@ -90,7 +106,8 @@ app/demo_app/      Demo Lambda that can be broken on purpose
 app/diagnoser/     The agent: alarm, evidence, tools, llm, notify, store, handler
 infra/bootstrap/   State bucket, OIDC roles, applied once by hand
 infra/main/        Everything else, applied by GitHub Actions
-scripts/           break.ps1, fix.ps1, send-requests.ps1
+runbooks/          Markdown runbooks, indexed into S3 Vectors on deploy
+scripts/           break.ps1, fix.ps1, send-requests.ps1, ingest_runbooks.py
 tests/             pytest + moto, Bedrock and Telegram faked
 ```
 
@@ -116,6 +133,8 @@ Tests run offline: `pytest -q`.
 
 ## Roadmap
 
-- Runbooks retrieved with RAG on S3 Vectors to explain *why*, not only *what*
-- Evaluation set to compare models on accuracy, latency and cost
+- Deterministic root-cause confirmation for timeouts: return the last log lines of
+  the timed-out request alongside its `REPORT` line
+- Evaluation set to compare models (Nova 2 Lite, Claude Haiku 5.5, Claude Sonnet 5.5)
+  on accuracy, latency and cost
 - Forced structured output (a `submit_diagnosis` tool) instead of parsing free text

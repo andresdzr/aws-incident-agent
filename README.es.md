@@ -16,18 +16,20 @@ la causa probable a Telegram unos 80 segundos después de que salte una alarma.
 3. EventBridge envía el cambio de estado a la Lambda `diagnoser`.
 4. El agente coge un candado de 5 minutos por función en DynamoDB: las alarmas
    que dispara un mismo fallo se convierten en una sola incidencia.
-5. Amazon Nova 2 Lite investiga con cuatro herramientas de solo lectura (logs,
-   métricas, configuración y política IAM del rol, con simulación de permisos),
-   con un máximo de 5 llamadas y 45 s.
+5. Amazon Nova 2 Lite investiga con cinco herramientas de solo lectura (logs,
+   métricas, configuración, política IAM del rol con simulación de permisos y una
+   búsqueda semántica en los runbooks del equipo, en S3 Vectors), con un máximo de
+   6 llamadas y 45 s. El diagnóstico cita el runbook en el que se basa.
 6. Valida el diagnóstico en JSON, lo guarda con las herramientas usadas, latencia,
    tokens y coste, y lo envía a Telegram.
 
 ## Resultados
 
-Acierta la categoría en los tres fallos por unos 0,003 $ por diagnóstico, y en el
-de permisos confirma la causa simulando la política IAM. La versión sin
-herramientas (v1) cuesta 0,001 $ y acierta las mismas categorías, pero aprovecha
-menos pistas. Siempre llega un solo mensaje por incidencia.
+Con los runbooks (RAG en S3 Vectors) acierta la categoría y cita el runbook correcto
+en los tres fallos, por 0,003-0,005 $ por diagnóstico. En throttle pasó de
+recomendar "subir la concurrencia" a la solución correcta
+(`delete-function-concurrency`). En timeout aún no confirma la causa en los logs.
+Siempre llega un solo mensaje por incidencia.
 
 ## Decisiones clave
 
