@@ -9,7 +9,7 @@ Category: timeout. Service: AWS Lambda.
 - CloudWatch `Errors` and `Duration` alarms fire close together.
 
 ## How to confirm
-- Read the last log lines before the `REPORT` line of a timed-out request: the last call that started and never finished is the slow dependency (look for INFO lines such as `calling_slow_dependency`, HTTP calls, database queries).
+- Search the function logs for INFO lines with the CloudWatch Logs filter pattern `INFO` (the default error pattern skips them). The last call that started before the `REPORT ... Status: timeout` line and never logged a result is the slow dependency (for example `calling_slow_dependency`, HTTP calls, database queries).
 - `aws lambda get-function-configuration --function-name <fn>` and compare `Timeout` with the `Duration` metric (p99/max).
 - If `Max Memory Used` is close to `Memory Size`, check the low-memory runbook instead.
 
