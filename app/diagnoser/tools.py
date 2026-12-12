@@ -1,6 +1,8 @@
 """Herramientas que el modelo puede pedir durante el diagnóstico (API Converse, toolConfig)."""
 
 import functools
+import json
+import os
 from datetime import datetime, timedelta
 
 import boto3
@@ -11,6 +13,10 @@ PROJECT_PREFIX = "incident-agent-"
 MAX_MINUTES = 60
 METRIC_NAMES = ["Invocations", "Errors", "Throttles", "Duration", "ConcurrentExecutions"]
 STATS = ["Sum", "Maximum", "Average"]
+RUNBOOKS_BUCKET = os.environ.get("RUNBOOKS_BUCKET", "incident-agent-runbooks")
+RUNBOOKS_INDEX = os.environ.get("RUNBOOKS_INDEX", "runbooks")
+EMBED_MODEL_ID = "amazon.titan-embed-text-v2:0"
+MAX_RUNBOOKS = 3
 
 
 def _schema(properties: dict, required: list[str]) -> dict:
@@ -88,6 +94,26 @@ TOOL_CONFIG = {
                 ),
             }
         },
+        {
+            "toolSpec": {
+                "name": "search_runbooks",
+                "description": (
+                    "Busca en los runbooks del equipo (síntomas, cómo confirmar, causas, "
+                    "solución). Describe los síntomas en inglés con los textos exactos de "
+                    "logs y métricas. Devuelve los runbooks más parecidos con sus secciones."
+                ),
+                "inputSchema": _schema(
+                    {
+                        "query": {"type": "string", "description": "Síntomas a buscar"},
+                        "k": {
+                            "type": "integer",
+                            "description": f"Runbooks a devolver, máximo {MAX_RUNBOOKS}",
+                        },
+                    },
+                    ["query"],
+                ),
+            }
+        },
     ]
 }
 
@@ -99,6 +125,16 @@ class ToolInputError(ValueError):
 @functools.cache
 def _iam():
     return boto3.client("iam")
+
+
+@functools.cache
+def _bedrock():
+    return boto3.client("bedrock-runtime")
+
+
+@functools.cache
+def _s3vectors():
+    return boto3.client("s3vectors")
 
 
 def _project_name(value) -> str:
@@ -160,11 +196,54 @@ def get_iam_policy_summary(args: dict, until: datetime):
     return summary
 
 
+def _embed(text: str) -> list[float]:
+    response = _bedrock().invoke_model(
+        modelId=EMBED_MODEL_ID,
+        body=json.dumps({"inputText": text, "dimensions": 1024, "normalize": True}),
+    )
+    return json.loads(response["body"].read())["embedding"]
+
+
+def group_by_runbook(hits: list[dict], k: int) -> list[dict]:
+    """Agrupa los trozos por runbook, del más cercano al más lejano, y se queda con k."""
+    groups: dict[str, dict] = {}
+    for hit in sorted(hits, key=lambda h: h["distance"]):
+        meta = hit["metadata"]
+        group = groups.get(meta["runbook"])
+        if group is None:
+            if len(groups) == k:
+                continue
+            group = groups[meta["runbook"]] = {
+                "runbook": meta["runbook"],
+                "distancia": round(hit["distance"], 3),
+                "secciones": [],
+            }
+        group["secciones"].append(meta["texto"])
+    return list(groups.values())
+
+
+def search_runbooks(args: dict, until: datetime):
+    query = args.get("query")
+    if not isinstance(query, str) or not query.strip():
+        raise ToolInputError("query debe ser un texto con los síntomas")
+    k = max(1, min(int(args.get("k", MAX_RUNBOOKS)), MAX_RUNBOOKS))
+    response = _s3vectors().query_vectors(
+        vectorBucketName=RUNBOOKS_BUCKET,
+        indexName=RUNBOOKS_INDEX,
+        queryVector={"float32": _embed(query[:2000])},
+        topK=8,
+        returnDistance=True,
+        returnMetadata=True,
+    )
+    return group_by_runbook(response["vectors"], k)
+
+
 HANDLERS = {
     "get_logs": get_logs,
     "get_metrics": get_metrics,
     "get_function_config": get_function_config,
     "get_iam_policy_summary": get_iam_policy_summary,
+    "search_runbooks": search_runbooks,
 }
 
 
