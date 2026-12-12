@@ -126,6 +126,13 @@ data "aws_iam_policy_document" "deploy" {
   }
 
   statement {
+    sid       = "ProjectVectors"
+    effect    = "Allow"
+    actions   = ["s3vectors:*"]
+    resources = ["arn:aws:s3vectors:<igual que en ProjectLambdas>:bucket/incident-agent-*"]
+  }
+
+  statement {
     sid     = "ProjectBuckets"
     actions = ["s3:*"]
     resources = [
