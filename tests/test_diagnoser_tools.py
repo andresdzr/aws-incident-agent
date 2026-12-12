@@ -95,3 +95,42 @@ def test_iam_simulation_denies_missing_action(iam_role, monkeypatch):
     assert status == "success"
     assert content["result"]["simulation"]["decision"] == "implicitDeny"
     assert calls[0]["PolicySourceArn"].endswith(f"role/{iam_role}")
+
+
+HITS = [
+    {"distance": 0.40, "metadata": {"runbook": "a", "seccion": "Fix", "texto": "A fix"}},
+    {"distance": 0.45, "metadata": {"runbook": "b", "seccion": "Symptoms", "texto": "B sym"}},
+    {"distance": 0.50, "metadata": {"runbook": "a", "seccion": "Symptoms", "texto": "A sym"}},
+    {"distance": 0.60, "metadata": {"runbook": "c", "seccion": "Fix", "texto": "C fix"}},
+]
+
+
+def test_group_by_runbook_keeps_order_and_limit():
+    groups = tools.group_by_runbook(HITS, k=2)
+    assert [g["runbook"] for g in groups] == ["a", "b"]
+    assert groups[0]["secciones"] == ["A fix", "A sym"]
+    assert groups[0]["distancia"] == 0.4
+
+
+def test_search_runbooks_requires_query():
+    content, status = tools.run("search_runbooks", {"query": "  "}, NOW)
+    assert status == "error"
+
+
+def test_search_runbooks_queries_index(monkeypatch):
+    calls = []
+
+    class FakeS3Vectors:
+        def query_vectors(self, **kwargs):
+            calls.append(kwargs)
+            return {"vectors": HITS}
+
+    monkeypatch.setattr(tools, "_embed", lambda text: [0.1] * 1024)
+    monkeypatch.setattr(tools, "_s3vectors", lambda: FakeS3Vectors())
+
+    content, status = tools.run("search_runbooks", {"query": "Throttles 503", "k": 9}, NOW)
+
+    assert status == "success"
+    assert len(content["result"]) == 3  # k se limita a MAX_RUNBOOKS
+    assert calls[0]["returnMetadata"] is True
+    assert calls[0]["indexName"] == tools.RUNBOOKS_INDEX

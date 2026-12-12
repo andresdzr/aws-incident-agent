@@ -77,6 +77,18 @@ data "aws_iam_policy_document" "diagnoser" {
   }
 
   statement {
+    sid       = "SearchRunbooks"
+    actions   = ["s3vectors:QueryVectors", "s3vectors:GetVectors"]
+    resources = [aws_s3vectors_index.runbooks.index_arn]
+  }
+
+  statement {
+    sid       = "EmbedQueries"
+    actions   = ["bedrock:InvokeModel"]
+    resources = ["arn:aws:bedrock:${var.region}::foundation-model/amazon.titan-embed-text-v2:0"]
+  }
+
+  statement {
     sid       = "ReadTelegramSecrets"
     actions   = ["ssm:GetParameters"]
     resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter/${var.project}/telegram/*"]
@@ -115,9 +127,11 @@ resource "aws_lambda_function" "diagnoser" {
 
   environment {
     variables = {
-      TABLE_NAME    = aws_dynamodb_table.diagnoses.name
-      MODEL_ID      = var.bedrock_model_id
-      AGENT_VERSION = var.agent_version
+      TABLE_NAME      = aws_dynamodb_table.diagnoses.name
+      MODEL_ID        = var.bedrock_model_id
+      AGENT_VERSION   = var.agent_version
+      RUNBOOKS_BUCKET = aws_s3vectors_vector_bucket.runbooks.vector_bucket_name
+      RUNBOOKS_INDEX  = aws_s3vectors_index.runbooks.index_name
     }
   }
 

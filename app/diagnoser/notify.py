@@ -31,6 +31,8 @@ def format_message(alarm: Alarm, result: dict) -> str:
     tools_used = (
         f" · {len(result['herramientas'])} herramientas" if "herramientas" in result else ""
     )
+    runbook = d.get("runbook")
+    runbook_line = f"Runbook: <code>{html.escape(runbook)}</code>\n\n" if runbook else ""
     return (
         f"<b>Incidencia en {html.escape(alarm.function_name)}</b>\n"
         f"Alarma: {html.escape(alarm.name)} · {alarm.timestamp:%Y-%m-%d %H:%M} UTC\n"
@@ -38,6 +40,7 @@ def format_message(alarm: Alarm, result: dict) -> str:
         f"<b>Causa probable</b>\n{html.escape(d['causa_probable'])}\n\n"
         f"<b>Evidencias</b>\n{evidences}\n\n"
         f"<b>Solución propuesta</b>\n{html.escape(d['solucion_propuesta'])}\n\n"
+        f"{runbook_line}"
         f"<i>{result['modelo']} · {result['latencia_ms'] / 1000:.1f} s · "
         f"{result['tokens_entrada']}+{result['tokens_salida']} tokens · "
         f"{result['coste_usd']:.4f} $"

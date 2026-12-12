@@ -217,3 +217,9 @@ def test_agent_gives_low_confidence_when_it_never_answers(monkeypatch):
     assert result["diagnostico"]["categoria"] == "desconocido"
     assert result["diagnostico"]["confianza"] == "baja"
     assert len(fake.calls) == llm.MAX_TURNS
+
+
+def test_runbook_must_come_from_search():
+    assert llm.validate_runbook({"runbook": "inventado"}, {"real"})["runbook"] is None
+    assert llm.validate_runbook({"runbook": "real"}, {"real"})["runbook"] == "real"
+    assert llm.validate_runbook({}, set())["runbook"] is None
