@@ -1,6 +1,6 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["app/demo_app", "app/diagnoser"]
+pythonpath = ["app/demo_app", "app/diagnoser", "scripts"]
 
 [tool.ruff]
 target-version = "py313"
@@ -10,4 +10,4 @@ line-length = 100
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["alarm", "evidence", "llm", "notify", "store", "tools"]
+known-first-party = ["alarm", "evidence", "llm", "notify", "store", "tools", "ingest_runbooks"]

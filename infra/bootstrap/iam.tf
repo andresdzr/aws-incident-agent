@@ -114,7 +114,6 @@ data "aws_iam_policy_document" "deploy" {
       "ssm:*",
       "sqs:*",
       "budgets:*",
-      "s3vectors:*",
     ]
     resources = ["*"]
   }
@@ -129,7 +128,7 @@ data "aws_iam_policy_document" "deploy" {
     sid       = "ProjectVectors"
     effect    = "Allow"
     actions   = ["s3vectors:*"]
-    resources = ["arn:aws:s3vectors:<igual que en ProjectLambdas>:bucket/incident-agent-*"]
+    resources = ["arn:aws:s3vectors:${data.aws_region.current.region}:${local.account_id}:bucket/${var.project}-*"]
   }
 
   statement {
@@ -186,6 +185,13 @@ data "aws_iam_policy_document" "deploy" {
     effect    = "Deny"
     actions   = ["s3:DeleteBucket", "s3:PutBucketPolicy", "s3:DeleteBucketPolicy"]
     resources = [aws_s3_bucket.tfstate.arn]
+  }
+
+  statement {
+    sid       = "IngestEmbeddings"
+    effect    = "Allow"
+    actions   = ["bedrock:InvokeModel"]
+    resources = ["arn:aws:bedrock:${data.aws_region.current.region}::foundation-model/amazon.titan-embed-text-v2:0"]
   }
 }
 

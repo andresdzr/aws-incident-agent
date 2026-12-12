@@ -10,6 +10,8 @@ on:
     paths:
       - "infra/main/**"
       - ".github/workflows/deploy.yml"
+      - "runbooks/**"
+      - "scripts/ingest_runbooks.py"
 
 permissions:
   contents: read
@@ -105,3 +107,16 @@ jobs:
 
       - name: terraform apply
         run: terraform apply -auto-approve
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install ingest dependencies
+        working-directory: .
+        run: pip install boto3==1.44.22
+
+      - name: Ingest runbooks into S3 Vectors
+        working-directory: .
+        run: python scripts/ingest_runbooks.py --bucket incident-agent-runbooks --index runbooks --region ${{ vars.AWS_REGION }}
