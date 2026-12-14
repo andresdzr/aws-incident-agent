@@ -113,3 +113,77 @@ def test_v2_uses_agent_with_tools(table, wired, alarm_event, monkeypatch):
 
     assert handler.handler(alarm_event, None)["status"] == "diagnosed"
     assert "1 tool calls" in sent[0]
+
+
+# --- modo evaluación (fase 8) ---
+
+
+def eval_request(variant="v2", model_id="eu.amazon.nova-pro-v1:0"):
+    return {
+        "eval": {
+            "run_id": "r1",
+            "scenario": "timeout-01",
+            "variant": variant,
+            "model_id": model_id,
+            "alarm": {
+                "name": "incident-agent-demo-errors",
+                "function_name": "incident-agent-demo",
+                "metric_name": "Errors",
+                "reason": "Threshold Crossed",
+                "timestamp": "2026-12-14T20:00:00+00:00",
+            },
+        }
+    }
+
+
+def test_eval_skips_lock_and_telegram_and_saves_variant(table, wired, monkeypatch):
+    handler, sent = wired
+    calls = []
+
+    def fake_agent(alarm, until, model_id, use_rag):
+        calls.append((model_id, use_rag))
+        return fake_result()
+
+    monkeypatch.setattr(handler.llm, "diagnose_with_tools", fake_agent)
+    store.acquire_lock("incident-agent-demo")  # una incidencia real en curso no bloquea
+
+    out = handler.handler(eval_request("v2-sin-rag"), None)
+
+    assert out["status"] == "evaluated"
+    assert calls == [("eu.amazon.nova-pro-v1:0", False)]
+    assert sent == []
+    pk = "EVAL#r1#timeout-01#v2-sin-rag#eu.amazon.nova-pro-v1:0"
+    assert out["pk"] == pk
+    assert table.get_item(Key={"pk": pk})["Item"]["diagnostico"]["categoria"] == "timeout"
+
+
+def test_eval_v1_passes_model(table, wired, monkeypatch):
+    handler, _ = wired
+    models = []
+    monkeypatch.setattr(
+        handler.llm,
+        "diagnose",
+        lambda alarm, ev, model_id: models.append(model_id) or fake_result(),
+    )
+    assert handler.handler(eval_request("v1"), None)["status"] == "evaluated"
+    assert models == ["eu.amazon.nova-pro-v1:0"]
+
+
+def test_eval_saves_invalid_answer_as_error(table, wired, monkeypatch):
+    handler, _ = wired
+
+    def broken(alarm, until, model_id, use_rag):
+        raise handler.llm.DiagnosisError("JSON inválido")
+
+    monkeypatch.setattr(handler.llm, "diagnose_with_tools", broken)
+    out = handler.handler(eval_request(), None)
+
+    assert out["status"] == "error"
+    item = table.get_item(Key={"pk": out["pk"]})["Item"]
+    assert item["error"] == "JSON inválido"
+
+
+def test_eval_rejects_unknown_variant(table, wired):
+    handler, _ = wired
+    with pytest.raises(ValueError):
+        handler.handler(eval_request("v3"), None)

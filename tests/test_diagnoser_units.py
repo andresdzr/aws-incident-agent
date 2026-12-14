@@ -111,7 +111,7 @@ def test_diagnose_returns_metrics_and_cost(monkeypatch):
 
     assert result["diagnostico"]["categoria"] == "timeout"
     assert result["tokens_entrada"] == 2000
-    assert result["coste_usd"] == pytest.approx(0.0014850)
+    assert result["coste_usd"] == pytest.approx(0.001695)  # 2000 x 0.374 + 300 x 3.157, redondeado
     assert fake.calls[0]["inferenceConfig"]["temperature"] == 0
     assert "<evidencias>" in fake.calls[0]["messages"][0]["content"][0]["text"]
 
@@ -223,3 +223,43 @@ def test_runbook_must_come_from_search():
     assert llm.validate_runbook({"runbook": "inventado"}, {"real"})["runbook"] is None
     assert llm.validate_runbook({"runbook": "real"}, {"real"})["runbook"] == "real"
     assert llm.validate_runbook({}, set())["runbook"] is None
+
+
+# --- varios modelos y variante sin RAG (fase 8) ---
+
+
+def test_each_model_uses_its_own_price(monkeypatch):
+    fake = FakeBedrock(bedrock_response())
+    monkeypatch.setattr(llm, "_client", lambda: fake)
+
+    result = llm.diagnose(ALARM, {}, model_id="eu.amazon.nova-micro-v1:0")
+
+    assert fake.calls[0]["modelId"] == "eu.amazon.nova-micro-v1:0"
+    assert result["modelo"] == "eu.amazon.nova-micro-v1:0"
+    assert result["coste_usd"] == pytest.approx(0.000128)  # 2000 x 0.04 + 300 x 0.16
+
+
+def test_model_without_price_is_rejected_before_calling_bedrock(monkeypatch):
+    fake = FakeBedrock(bedrock_response())
+    monkeypatch.setattr(llm, "_client", lambda: fake)
+    with pytest.raises(ValueError):
+        llm.diagnose(ALARM, {}, model_id="eu.amazon.nova-lite-v1:0")
+    assert fake.calls == []
+
+
+def test_without_rag_the_agent_never_sees_runbooks(monkeypatch):
+    fake = ScriptedBedrock([FINAL])
+    monkeypatch.setattr(llm, "_client", lambda: fake)
+
+    result = llm.diagnose_with_tools(ALARM, until=ALARM.timestamp, use_rag=False)
+
+    names = [t["toolSpec"]["name"] for t in fake.calls[0]["toolConfig"]["tools"]]
+    assert "search_runbooks" not in names
+    assert "runbook" not in fake.calls[0]["system"][0]["text"]
+    assert result["version"] == "v2-sin-rag"
+
+
+def test_with_rag_the_prompt_keeps_runbook_steps():
+    assert "search_runbooks" in llm.tools_prompt(use_rag=True)
+    names = [t["toolSpec"]["name"] for t in llm.tool_config(use_rag=True)["tools"]]
+    assert "search_runbooks" in names

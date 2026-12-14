@@ -1,9 +1,10 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  diagnoser_name     = "${var.project}-diagnoser"
-  account_id         = data.aws_caller_identity.current.account_id
-  bedrock_base_model = trimprefix(var.bedrock_model_id, "eu.")
+  diagnoser_name = "${var.project}-diagnoser"
+  account_id     = data.aws_caller_identity.current.account_id
+  # Modelo de producción + modelos que solo se usan en la evaluación (fase 8)
+  agent_model_ids = distinct(concat([var.bedrock_model_id], var.eval_model_ids))
 }
 
 # --- Empaquetado ---------------------------------------------------------
@@ -70,10 +71,12 @@ data "aws_iam_policy_document" "diagnoser" {
   statement {
     sid     = "InvokeModel"
     actions = ["bedrock:InvokeModel"]
-    resources = [
-      "arn:aws:bedrock:${var.region}:${local.account_id}:inference-profile/${var.bedrock_model_id}",
-      "arn:aws:bedrock:*::foundation-model/${local.bedrock_base_model}",
-    ]
+    resources = flatten([
+      for id in local.agent_model_ids : [
+        "arn:aws:bedrock:${var.region}:${local.account_id}:inference-profile/${id}",
+        "arn:aws:bedrock:*::foundation-model/${trimprefix(id, "eu.")}",
+      ]
+    ])
   }
 
   statement {
@@ -121,7 +124,7 @@ resource "aws_lambda_function" "diagnoser" {
   architectures    = ["arm64"]
   handler          = "handler.handler"
   memory_size      = 256
-  timeout          = 60
+  timeout          = 90 # margen para modelos más lentos en la evaluación
   filename         = data.archive_file.diagnoser.output_path
   source_code_hash = data.archive_file.diagnoser.output_base64sha256
 
