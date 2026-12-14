@@ -3,6 +3,10 @@
 An event-driven AI agent that diagnoses AWS Lambda incidents and sends a root-cause
 summary to Telegram about 80 seconds after an alarm fires.
 
+**Live demo:** break it yourself at
+[andres-diaz.com/projects/incident-agent](https://andres-diaz.com/projects/incident-agent).
+Pick a fault, and about two minutes later the agent's diagnosis appears on the page.
+
 [Leer en español](README.es.md)
 
 ![Telegram message with a timeout diagnosis](docs/img/telegram-timeout.png)
@@ -49,7 +53,38 @@ flowchart LR
    dimensions) and upserts it into the S3 Vectors index, deleting chunks that no
    longer exist. Editing a runbook and merging is enough to update the agent.
 
-## Results
+## Public live demo
+
+The portfolio page calls a separate, public HTTP API. A visitor's click breaks the
+real demo app, and the page polls until the diagnosis is stored.
+
+```mermaid
+flowchart LR
+    web["andres-diaz.com"] -->|POST /demo/break<br/>GET /demo/status/id| papi["HTTP API<br/>public-demo"]
+    papi --> pdemo["Lambda<br/>public-demo"]
+    pdemo -->|lock + daily quota| diagnoses[("DynamoDB<br/>diagnoses")]
+    pdemo -->|inject fault| demo["demo-app<br/>(SSM flag or concurrency 0)"]
+    pdemo -->|one-shot schedule| sched["EventBridge<br/>Scheduler"]
+    sched -->|fix after 4 min| pdemo
+```
+
+- **One demo at a time.** A conditional `PutItem` lock lasts 13 minutes: long enough
+  for the fix, for the alarm to return to `OK`, and for the next diagnosis not to see
+  this demo's logs. A second visitor gets `409` with the running demo's ID and the page
+  follows that one instead.
+- **Daily quota.** 10 demos per UTC day, with an atomic counter (`429` when spent).
+  Worst case is about $0.05 a day in Bedrock.
+- **It always heals.** Before injecting the fault, the API creates a one-shot
+  EventBridge Scheduler schedule that runs the fix 4 minutes later and then deletes
+  itself, so the demo recovers even if the visitor closes the tab.
+- **Small attack surface.** CORS only allows the portfolio domain, `POST /demo/break`
+  is throttled to 1 request/s (burst 2), the status route only accepts 32-character
+  hex IDs, and the `traffic` and `fix` actions cannot be reached through the API.
+  The Lambda can only touch the demo app, its own schedules (`incident-agent-demo-fix-*`)
+  and pass one role, only to EventBridge Scheduler.
+- **Phase is derived, not stored.** `GET /demo/status` checks the alarm state and
+  looks for a diagnosis newer than the demo's start, so the diagnoser needs no change.
+
 
 Live runs on 2026-12-12, one injected fault each, tool-using agent with runbooks:
 
@@ -58,6 +93,14 @@ Live runs on 2026-12-12, one injected fault each, tool-using agent with runbooks
 | `throttle` | 503 | `throttling` / high | `lambda-throttling-reserved-concurrency` | Yes: function disabled by reserved concurrency 0, fix with `delete-function-concurrency` | 4 | $0.0033 |
 | `iam` | 500 | `permisos` / high | `iam-access-denied-missing-action` | Yes: action, table and minimal fix, confirmed with a policy simulation | 5 | $0.0050 |
 | `timeout` | 500 | `timeout` / high | `lambda-timeout-slow-dependency` | Partly: names a slow dependency as the likely cause but does not confirm it in the INFO logs | 3-5 | $0.0037-0.0041 |
+
+From the public demo on 2026-12-14 (throttle, English output): category `throttling`
+with high confidence, cause "reserved concurrency set to zero" confirmed with the
+function config and the `Throttles`/`Invocations` metrics, right runbook, 5 tools,
+$0.0040, 110 s from click to diagnosis. Two lessons from running it back to back:
+the agent must only look at the last 10 minutes (an earlier timeout demo's logs
+once turned a throttling incident into a wrong "raise the timeout" answer), and the
+runbook must name the preferred fix, not just an acceptable one.
 
 Before the runbooks (2026-12-11), the same agent read reserved concurrency 0 as
 excess traffic and suggested raising concurrency; the runbook fixed that for about
@@ -95,6 +138,8 @@ Other measurements:
   of truth for runbooks.
 - **Citations are checked.** The model can only cite a runbook that a search in the
   same diagnosis returned; anything else is stored as `null`.
+- **Public, but bounded.** The live demo is limited by a lock, a daily quota, API
+  throttling and CORS, and it repairs itself on a schedule (see above).
 - **No long-lived credentials.** GitHub Actions deploys through OIDC roles (plan on
   pull requests, apply on `main`). The Telegram token lives in SSM Parameter Store
   as a SecureString.
@@ -103,6 +148,7 @@ Other measurements:
 
 ```
 app/demo_app/      Demo Lambda that can be broken on purpose
+app/demo_api/      Public demo API: lock and quota, fault injection, scheduled fix
 app/diagnoser/     The agent: alarm, evidence, tools, llm, notify, store, handler
 infra/bootstrap/   State bucket, OIDC roles, applied once by hand
 infra/main/        Everything else, applied by GitHub Actions
@@ -129,7 +175,8 @@ a Telegram bot.
    .\scripts\fix.ps1
    ```
 
-Tests run offline: `pytest -q`.
+Tests run offline: `pytest -q`. The public demo API URL is the Terraform output
+`public_demo_api_url`; set your own domain in `public_demo_allowed_origins`.
 
 ## Roadmap
 
