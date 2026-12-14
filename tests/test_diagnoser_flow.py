@@ -112,4 +112,4 @@ def test_v2_uses_agent_with_tools(table, wired, alarm_event, monkeypatch):
     monkeypatch.setattr(handler.llm, "diagnose_with_tools", lambda alarm, until: result)
 
     assert handler.handler(alarm_event, None)["status"] == "diagnosed"
-    assert "1 herramientas" in sent[0]
+    assert "1 tool calls" in sent[0]

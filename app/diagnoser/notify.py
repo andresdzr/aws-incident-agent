@@ -11,6 +11,15 @@ from alarm import Alarm
 
 SSM_PREFIX = "/incident-agent/telegram"
 MAX_EVIDENCE_CHARS = 300
+# Los códigos del diagnóstico se guardan en español; en el mensaje se muestran en inglés
+CATEGORY_EN = {
+    "error_codigo": "code error",
+    "permisos": "permissions",
+    "dependencia": "dependency",
+    "configuracion": "configuration",
+    "desconocido": "unknown",
+}
+CONFIDENCE_EN = {"alta": "high", "media": "medium", "baja": "low"}
 
 
 @functools.cache
@@ -28,18 +37,18 @@ def format_message(alarm: Alarm, result: dict) -> str:
     evidences = "\n".join(
         f"• <code>{html.escape(line[:MAX_EVIDENCE_CHARS])}</code>" for line in d["evidencias"]
     )
-    tools_used = (
-        f" · {len(result['herramientas'])} herramientas" if "herramientas" in result else ""
-    )
+    tools_used = f" · {len(result['herramientas'])} tool calls" if "herramientas" in result else ""
+    category = CATEGORY_EN.get(d["categoria"], d["categoria"])
+    confidence = CONFIDENCE_EN.get(d["confianza"], d["confianza"])
     runbook = d.get("runbook")
     runbook_line = f"Runbook: <code>{html.escape(runbook)}</code>\n\n" if runbook else ""
     return (
-        f"<b>Incidencia en {html.escape(alarm.function_name)}</b>\n"
-        f"Alarma: {html.escape(alarm.name)} · {alarm.timestamp:%Y-%m-%d %H:%M} UTC\n"
-        f"Categoría: <b>{d['categoria']}</b> (confianza {d['confianza']})\n\n"
-        f"<b>Causa probable</b>\n{html.escape(d['causa_probable'])}\n\n"
-        f"<b>Evidencias</b>\n{evidences}\n\n"
-        f"<b>Solución propuesta</b>\n{html.escape(d['solucion_propuesta'])}\n\n"
+        f"<b>Incident on {html.escape(alarm.function_name)}</b>\n"
+        f"Alarm: {html.escape(alarm.name)} · {alarm.timestamp:%Y-%m-%d %H:%M} UTC\n"
+        f"Category: <b>{category}</b> (confidence {confidence})\n\n"
+        f"<b>Probable cause</b>\n{html.escape(d['causa_probable'])}\n\n"
+        f"<b>Evidence</b>\n{evidences}\n\n"
+        f"<b>Proposed fix</b>\n{html.escape(d['solucion_propuesta'])}\n\n"
         f"{runbook_line}"
         f"<i>{result['modelo']} · {result['latencia_ms'] / 1000:.1f} s · "
         f"{result['tokens_entrada']}+{result['tokens_salida']} tokens · "
