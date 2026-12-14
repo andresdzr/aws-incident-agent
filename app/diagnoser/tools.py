@@ -10,7 +10,8 @@ import boto3
 import evidence
 
 PROJECT_PREFIX = "incident-agent-"
-MAX_MINUTES = 60
+# Más atrás aparecen incidencias anteriores ya resueltas y confunden al agente
+MAX_MINUTES = 10
 METRIC_NAMES = ["Invocations", "Errors", "Throttles", "Duration", "ConcurrentExecutions"]
 STATS = ["Sum", "Maximum", "Average"]
 RUNBOOKS_BUCKET = os.environ.get("RUNBOOKS_BUCKET", "incident-agent-runbooks")
@@ -145,7 +146,7 @@ def _project_name(value) -> str:
 
 
 def _since(args: dict, until: datetime) -> datetime:
-    minutes = int(args.get("minutes", 15))
+    minutes = int(args.get("minutes", MAX_MINUTES))
     return until - timedelta(minutes=max(1, min(minutes, MAX_MINUTES)))
 
 

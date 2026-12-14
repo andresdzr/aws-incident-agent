@@ -9,9 +9,10 @@ import boto3
 from botocore.exceptions import ClientError
 
 DAILY_QUOTA = int(os.environ.get("DAILY_QUOTA", "10"))
-# fallo + alarma (~80 s) + diagnóstico + arreglo (~4 min) + alarma de vuelta a OK,
-# y por encima de los 5 min de deduplicación del diagnosticador
-LOCK_SECONDS = 9 * 60
+# fallo + alarma (~80 s) + diagnóstico + arreglo (~4 min) + alarma de vuelta a OK, por
+# encima de los 5 min de deduplicación, y lo bastante largo para que los logs de esta demo
+# ya no entren en la ventana de 10 min del agente cuando salte la siguiente
+LOCK_SECONDS = 13 * 60
 LOCK_KEY = {"pk": "DEMO#LOCK"}
 
 

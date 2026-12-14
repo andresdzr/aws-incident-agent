@@ -52,6 +52,8 @@ If the evidence is not enough, use "desconocido" with confianza "baja". Do not m
 TOOLS_PROMPT = f"""You are an SRE diagnosing AWS Lambda incidents.
 You receive an alarm. Investigate with the tools before concluding:
 - Start with the logs and the configuration of the affected function.
+- Data older than the alarm can belong to an earlier incident that is already fixed:
+  base the diagnosis on what happened in the minutes right before the alarm.
 - If you see AccessDenied, check the role policy and simulate the denied action.
 - If the app has no logs, look at the Invocations and Throttles metrics.
 - Once you have a hypothesis, call search_runbooks (symptoms with the exact log and
