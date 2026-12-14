@@ -54,6 +54,8 @@ def handler(event, context):
     except Exception:
         logger.exception("Fallo al enviar a Telegram; el diagnóstico se guarda igualmente")
 
+    # Hora a la que el aviso ya ha salido: la evaluación mide el tiempo total con ella
+    result["guardado_en"] = datetime.now(UTC).isoformat(timespec="seconds")
     store.save_diagnosis(alarm.function_name, alarm.timestamp.isoformat(), result)
     logger.info(json.dumps({"funcion": alarm.function_name, **result}, ensure_ascii=False))
     return {"status": "diagnosed", "categoria": result["diagnostico"]["categoria"]}
