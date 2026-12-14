@@ -36,5 +36,5 @@ def test_chunk_has_title_and_category_but_not_other_sections():
 
 def test_real_runbooks_have_five_sections_each():
     chunks = load_chunks(RUNBOOKS)
-    assert len(chunks) == 9 * 5
+    assert len(chunks) == len(list(RUNBOOKS.glob("*.md"))) * 5
     assert all(len(c["texto"]) < 4000 for c in chunks)
