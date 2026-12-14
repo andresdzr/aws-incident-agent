@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 import boto3
 
-WINDOW = timedelta(minutes=15)
+WINDOW = timedelta(minutes=10)
 MAX_LOG_LINES = 40
 MAX_LINE_CHARS = 500
 LOG_PATTERN = (
