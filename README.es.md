@@ -5,6 +5,9 @@
 Agente de IA dirigido por eventos que diagnostica incidencias en AWS Lambda y envía
 la causa probable a Telegram unos 80 segundos después de que salte una alarma.
 
+**Demo en directo:** rómpelo tú mismo en
+[andres-diaz.com/projects/incident-agent](https://andres-diaz.com/projects/incident-agent).
+
 ![Mensaje de Telegram con el diagnóstico de un timeout](docs/img/telegram-timeout.png)
 
 ## Cómo funciona
@@ -23,13 +26,24 @@ la causa probable a Telegram unos 80 segundos después de que salte una alarma.
 6. Valida el diagnóstico en JSON, lo guarda con las herramientas usadas, latencia,
    tokens y coste, y lo envía a Telegram.
 
+## Demo pública
+
+La web llama a un API público aparte que rompe la app de demostración de verdad y
+consulta el estado hasta que hay diagnóstico. Una sola demo a la vez (candado de 13
+minutos en DynamoDB; un segundo visitante sigue la demo en curso), 10 demos al día,
+CORS solo para el dominio del portfolio y límite de peticiones en el API. Antes de
+romper nada, programa con EventBridge Scheduler el arreglo a los 4 minutos, así que
+la demo se cura sola aunque se cierre la página.
+
 ## Resultados
 
 Con los runbooks (RAG en S3 Vectors) acierta la categoría y cita el runbook correcto
 en los tres fallos, por 0,003-0,005 $ por diagnóstico. En throttle pasó de
 recomendar "subir la concurrencia" a la solución correcta
 (`delete-function-concurrency`). En timeout aún no confirma la causa en los logs.
-Siempre llega un solo mensaje por incidencia.
+Siempre llega un solo mensaje por incidencia. Desde la fase 7 los diagnósticos se
+escriben en inglés, y el agente solo mira los últimos 10 minutos para que una demo
+anterior no contamine la siguiente.
 
 ## Decisiones clave
 

@@ -17,7 +17,7 @@ Category: throttling. Service: AWS Lambda.
 - Reserved concurrency too low for current traffic.
 
 ## Fix
-- Reserved concurrency 0: run `aws lambda delete-function-concurrency --function-name <fn>` (or set a value above 0). Raising client retries does NOT help.
+- Reserved concurrency 0: run `aws lambda delete-function-concurrency --function-name <fn>`. Prefer this over setting a small value such as 1, which caps the function and throttles again under load. Raising client retries does NOT help.
 - Too low: raise or remove the reservation; add retries with backoff in clients.
 
 ## How to verify
