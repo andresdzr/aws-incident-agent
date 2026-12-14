@@ -7,6 +7,10 @@ output "demo_app_function_name" {
   value = aws_lambda_function.demo_app.function_name
 }
 
+output "items_table_name" {
+  value = aws_dynamodb_table.items.name
+}
+
 output "fault_mode_parameter" {
   value = aws_ssm_parameter.fault_mode.name
 }
