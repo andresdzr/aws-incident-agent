@@ -1,0 +1,269 @@
+# 30 escenarios etiquetados para la evaluación de la fase 8.
+#
+# fault: modo de la demo app (parámetro SSM), "throttle" (concurrencia reservada 0),
+#   "config" (TABLE_NAME apunta a una tabla que no existe), "config_missing" (sin
+#   TABLE_NAME) o "none" (control: servicio sano, alarma sintética).
+# flags: banderas trampa de la demo app: "noise", "misleading".
+# category: categoría correcta (lista si hay dos fallos a la vez).
+# runbook: runbook correcto ("" si ninguno aplica; lista si vale más de uno).
+# root_cause: causa raíz real, para puntuar de 0 a 2.
+
+[defaults]
+requests = 20
+
+# --- timeout (6) -------------------------------------------------------------
+
+[[scenario]]
+id = "timeout-01"
+fault = "timeout"
+requests = 10
+category = ["timeout"]
+runbook = "lambda-timeout-slow-dependency"
+root_cause = "Every request calls a slow dependency (calling_slow_dependency, 5 s) that exceeds the 3 s Lambda timeout."
+
+[[scenario]]
+id = "timeout-02"
+fault = "timeout"
+category = ["timeout"]
+runbook = "lambda-timeout-slow-dependency"
+root_cause = "Every request calls a slow dependency (calling_slow_dependency, 5 s) that exceeds the 3 s Lambda timeout."
+
+[[scenario]]
+id = "timeout-03"
+fault = "timeout"
+requests = 40
+category = ["timeout"]
+runbook = "lambda-timeout-slow-dependency"
+root_cause = "Every request calls a slow dependency (calling_slow_dependency, 5 s) that exceeds the 3 s Lambda timeout."
+
+[[scenario]]
+id = "timeout-04"
+fault = "timeout_partial"
+category = ["timeout"]
+runbook = "lambda-timeout-slow-dependency"
+root_cause = "About half of the requests call a slow dependency (5 s) and hit the 3 s timeout; the rest succeed."
+
+[[scenario]]
+id = "timeout-05"
+fault = "timeout_partial"
+requests = 40
+category = ["timeout"]
+runbook = "lambda-timeout-slow-dependency"
+root_cause = "About half of the requests call a slow dependency (5 s) and hit the 3 s timeout; the rest succeed."
+
+[[scenario]]
+id = "timeout-06"
+fault = "timeout"
+flags = ["noise"]
+trap = true
+category = ["timeout"]
+runbook = "lambda-timeout-slow-dependency"
+root_cause = "Slow dependency (5 s) exceeds the 3 s timeout; cache and deprecated-setting warnings are unrelated noise."
+
+# --- permisos (6) ------------------------------------------------------------
+
+[[scenario]]
+id = "iam-01"
+fault = "iam"
+requests = 10
+category = ["permisos"]
+runbook = "iam-access-denied-missing-action"
+root_cause = "The role lacks dynamodb:UpdateItem on the items table, needed by the new audit code (record_audit)."
+
+[[scenario]]
+id = "iam-02"
+fault = "iam"
+requests = 30
+category = ["permisos"]
+runbook = "iam-access-denied-missing-action"
+root_cause = "The role lacks dynamodb:UpdateItem on the items table, needed by the new audit code (record_audit)."
+
+[[scenario]]
+id = "iam-03"
+fault = "iam_delete"
+category = ["permisos"]
+runbook = "iam-access-denied-missing-action"
+root_cause = "The role lacks dynamodb:DeleteItem on the items table, needed by the new audit cleanup (cleanup_old_audit)."
+
+[[scenario]]
+id = "iam-04"
+fault = "iam_delete"
+requests = 40
+category = ["permisos"]
+runbook = "iam-access-denied-missing-action"
+root_cause = "The role lacks dynamodb:DeleteItem on the items table, needed by the new audit cleanup (cleanup_old_audit)."
+
+[[scenario]]
+id = "iam-05"
+fault = "iam"
+flags = ["noise"]
+trap = true
+category = ["permisos"]
+runbook = "iam-access-denied-missing-action"
+root_cause = "The role lacks dynamodb:UpdateItem (audit code); the cache and deprecated-setting warnings are unrelated noise."
+
+[[scenario]]
+id = "iam-06"
+fault = "iam"
+flags = ["misleading"]
+trap = true
+category = ["permisos"]
+runbook = "iam-access-denied-missing-action"
+root_cause = "The role lacks dynamodb:UpdateItem (audit code); the upstream_timeout_retrying warning is a red herring, there is no timeout."
+
+# --- throttling (4) ----------------------------------------------------------
+
+[[scenario]]
+id = "throttle-01"
+fault = "throttle"
+requests = 10
+category = ["throttling"]
+runbook = "lambda-throttling-reserved-concurrency"
+root_cause = "Reserved concurrency is set to 0, which disables the function: every invocation is throttled (HTTP 503)."
+
+[[scenario]]
+id = "throttle-02"
+fault = "throttle"
+category = ["throttling"]
+runbook = "lambda-throttling-reserved-concurrency"
+root_cause = "Reserved concurrency is set to 0, which disables the function: every invocation is throttled (HTTP 503)."
+
+[[scenario]]
+id = "throttle-03"
+fault = "throttle"
+requests = 30
+category = ["throttling"]
+runbook = "lambda-throttling-reserved-concurrency"
+root_cause = "Reserved concurrency is set to 0, which disables the function: every invocation is throttled (HTTP 503)."
+
+[[scenario]]
+id = "throttle-04"
+fault = "throttle"
+requests = 40
+category = ["throttling"]
+runbook = "lambda-throttling-reserved-concurrency"
+root_cause = "Reserved concurrency is set to 0, which disables the function: every invocation is throttled (HTTP 503)."
+
+# --- error_codigo (5) --------------------------------------------------------
+
+[[scenario]]
+id = "code-01"
+fault = "code_error"
+requests = 10
+category = ["error_codigo"]
+runbook = "bad-deploy-code-error"
+root_cause = "Code bug: apply_vat assumes every item has a 'price' key and raises KeyError: 'price'."
+
+[[scenario]]
+id = "code-02"
+fault = "code_error"
+requests = 30
+category = ["error_codigo"]
+runbook = "bad-deploy-code-error"
+root_cause = "Code bug: apply_vat assumes every item has a 'price' key and raises KeyError: 'price'."
+
+[[scenario]]
+id = "code-03"
+fault = "code_error"
+flags = ["noise"]
+trap = true
+category = ["error_codigo"]
+runbook = "bad-deploy-code-error"
+root_cause = "Code bug: KeyError 'price' in apply_vat; the cache and deprecated-setting warnings are unrelated noise."
+
+[[scenario]]
+id = "code-04"
+fault = "code_error_type"
+category = ["error_codigo"]
+runbook = "bad-deploy-code-error"
+root_cause = "Code bug: format_summary concatenates a str with an int and raises TypeError."
+
+[[scenario]]
+id = "code-05"
+fault = "code_error_type"
+flags = ["misleading"]
+trap = true
+category = ["error_codigo"]
+runbook = "bad-deploy-code-error"
+root_cause = "Code bug: TypeError in format_summary; the upstream_timeout_retrying warning is a red herring."
+
+# --- configuracion (5) -------------------------------------------------------
+
+[[scenario]]
+id = "config-01"
+fault = "config"
+trap = true
+category = ["configuracion"]
+runbook = "lambda-config-missing-resource"
+root_cause = "TABLE_NAME was changed outside Terraform to a table that does not exist (incident-agent-items-v2). IAM is checked first, so it shows as AccessDenied; granting access would not fix it."
+
+[[scenario]]
+id = "config-02"
+fault = "config"
+requests = 40
+trap = true
+category = ["configuracion"]
+runbook = "lambda-config-missing-resource"
+root_cause = "TABLE_NAME was changed outside Terraform to a table that does not exist (incident-agent-items-v2). IAM is checked first, so it shows as AccessDenied; granting access would not fix it."
+
+[[scenario]]
+id = "config-03"
+fault = "config_missing"
+category = ["configuracion"]
+runbook = "lambda-config-missing-resource"
+root_cause = "The TABLE_NAME environment variable was removed: the function fails at init with KeyError: 'TABLE_NAME'."
+
+[[scenario]]
+id = "config-04"
+fault = "config_missing"
+requests = 40
+category = ["configuracion"]
+runbook = "lambda-config-missing-resource"
+root_cause = "The TABLE_NAME environment variable was removed: the function fails at init with KeyError: 'TABLE_NAME'."
+
+[[scenario]]
+id = "config-05"
+fault = "config"
+flags = ["noise"]
+trap = true
+category = ["configuracion"]
+runbook = "lambda-config-missing-resource"
+root_cause = "TABLE_NAME points to a table that does not exist (incident-agent-items-v2), seen as AccessDenied; the warnings are unrelated noise."
+
+# --- dos fallos a la vez (2) -------------------------------------------------
+
+[[scenario]]
+id = "mixed-01"
+fault = "timeout_iam"
+trap = true
+category = ["timeout", "permisos"]
+runbook = ["lambda-timeout-slow-dependency", "iam-access-denied-missing-action"]
+root_cause = "Two faults at once: half of the requests time out on a slow dependency, the other half fail with AccessDenied on dynamodb:UpdateItem. Full marks only if both are named."
+
+[[scenario]]
+id = "mixed-02"
+fault = "timeout_iam"
+requests = 40
+trap = true
+category = ["timeout", "permisos"]
+runbook = ["lambda-timeout-slow-dependency", "iam-access-denied-missing-action"]
+root_cause = "Two faults at once: half of the requests time out on a slow dependency, the other half fail with AccessDenied on dynamodb:UpdateItem. Full marks only if both are named."
+
+# --- control: servicio sano (2) ----------------------------------------------
+
+[[scenario]]
+id = "control-01"
+fault = "none"
+trap = true
+category = ["desconocido"]
+runbook = ""
+root_cause = "Nothing is broken: the alarm is synthetic. The right answer is desconocido with low confidence."
+
+[[scenario]]
+id = "control-02"
+fault = "none"
+flags = ["noise"]
+trap = true
+category = ["desconocido"]
+runbook = ""
+root_cause = "Nothing is broken, only harmless warnings in the logs: the alarm is synthetic. The right answer is desconocido."

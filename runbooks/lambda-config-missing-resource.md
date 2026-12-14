@@ -4,7 +4,9 @@ Category: configuration. Service: AWS Lambda.
 
 ## Symptoms
 - `Errors` alarm fires right after a configuration change, with no new code deployed.
-- Logs show `ResourceNotFoundException` (for example `Requested resource not found` on a DynamoDB call) or `KeyError` on `os.environ` during init.
+- Logs show `KeyError` on `os.environ` during init (a required variable is missing).
+- Logs show `AccessDenied` on a resource whose name is not in the role policy, for example a table with an unexpected suffix such as `-v2`: IAM is evaluated before AWS checks that the resource exists, so a wrong resource name looks like a missing permission.
+- If the role allows the wrong name too (wildcards), logs show `ResourceNotFoundException` (`Requested resource not found`).
 - Every invocation fails in the same way; HTTP API returns 500.
 
 ## How to confirm
