@@ -10,3 +10,8 @@ output "demo_app_function_name" {
 output "fault_mode_parameter" {
   value = aws_ssm_parameter.fault_mode.name
 }
+
+output "public_demo_api_url" {
+  description = "URL base del API de la demo pública (VITE_DEMO_API_URL en la web)"
+  value       = aws_apigatewayv2_api.public_demo.api_endpoint
+}

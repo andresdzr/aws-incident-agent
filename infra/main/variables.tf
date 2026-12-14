@@ -33,3 +33,15 @@ variable "agent_version" {
     error_message = "agent_version debe ser v1 o v2."
   }
 }
+
+variable "public_demo_daily_quota" {
+  description = "Demos públicas permitidas al día (UTC)"
+  type        = number
+  default     = 10
+}
+
+variable "public_demo_allowed_origins" {
+  description = "Orígenes que pueden llamar al API de la demo pública (CORS)"
+  type        = list(string)
+  default     = ["https://andres-diaz.com", "https://www.andres-diaz.com"]
+}
