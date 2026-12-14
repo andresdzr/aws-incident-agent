@@ -23,6 +23,12 @@ variable "bedrock_model_id" {
   default     = "eu.amazon.nova-2-lite-v1:0"
 }
 
+variable "eval_model_ids" {
+  description = "Perfiles de inferencia extra que el diagnoser puede usar en la evaluación"
+  type        = list(string)
+  default     = ["eu.amazon.nova-micro-v1:0", "eu.amazon.nova-pro-v1:0"]
+}
+
 variable "agent_version" {
   description = "v1 = evidencias fijas, v2 = agente con herramientas"
   type        = string
