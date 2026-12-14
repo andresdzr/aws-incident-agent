@@ -96,7 +96,7 @@ def get_metrics(
             f"{ts:%H:%M}={value:g}"
             for ts, value in zip(result["Timestamps"], result["Values"], strict=True)
         )
-        lines.append(f"{result['Label']} por minuto (UTC): {points or 'sin datos'}")
+        lines.append(f"{result['Label']} per minute (UTC): {points or 'no data'}")
     return lines
 
 
@@ -114,5 +114,5 @@ def get_config(function_name: str) -> dict:
         "role": config["Role"].split("/")[-1],
         "last_modified": config["LastModified"],
         "env_var_names": sorted(config.get("Environment", {}).get("Variables", {})),
-        "reserved_concurrency": "sin reservar" if reserved is None else reserved,
+        "reserved_concurrency": "not reserved" if reserved is None else reserved,
     }

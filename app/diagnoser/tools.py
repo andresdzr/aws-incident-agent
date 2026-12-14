@@ -23,11 +23,11 @@ def _schema(properties: dict, required: list[str]) -> dict:
     return {"json": {"type": "object", "properties": properties, "required": required}}
 
 
-FUNCTION = {"type": "string", "description": "Nombre de la función Lambda (incident-agent-*)"}
-ROLE = {"type": "string", "description": "Nombre del rol IAM (incident-agent-*)"}
+FUNCTION = {"type": "string", "description": "Lambda function name (incident-agent-*)"}
+ROLE = {"type": "string", "description": "IAM role name (incident-agent-*)"}
 MINUTES = {
     "type": "integer",
-    "description": f"Minutos hacia atrás desde ahora, máximo {MAX_MINUTES}",
+    "description": f"Minutes back from now, at most {MAX_MINUTES}",
 }
 
 TOOL_CONFIG = {
@@ -36,15 +36,16 @@ TOOL_CONFIG = {
             "toolSpec": {
                 "name": "get_logs",
                 "description": (
-                    "Líneas de log de la función agrupadas (las repetidas salen como [xN]). "
-                    "Sin pattern busca errores, excepciones, AccessDenied, throttling y REPORT."
+                    "Grouped log lines of the function (repeated lines show as [xN]). "
+                    "Without pattern it looks for errors, exceptions, AccessDenied, throttling "
+                    "and REPORT lines."
                 ),
                 "inputSchema": _schema(
                     {
                         "function": FUNCTION,
                         "pattern": {
                             "type": "string",
-                            "description": "Filter pattern de CloudWatch Logs (opcional)",
+                            "description": "CloudWatch Logs filter pattern (optional)",
                         },
                         "minutes": MINUTES,
                     },
@@ -55,7 +56,7 @@ TOOL_CONFIG = {
         {
             "toolSpec": {
                 "name": "get_metrics",
-                "description": "Una métrica de AWS/Lambda de la función, punto por minuto (UTC).",
+                "description": "One AWS/Lambda metric of the function, one point per minute (UTC).",
                 "inputSchema": _schema(
                     {
                         "function": FUNCTION,
@@ -71,8 +72,8 @@ TOOL_CONFIG = {
             "toolSpec": {
                 "name": "get_function_config",
                 "description": (
-                    "Configuración de la función: runtime, timeout, memoria, rol, "
-                    "concurrencia reservada y nombres de variables de entorno."
+                    "Function configuration: runtime, timeout, memory, role, "
+                    "reserved concurrency and environment variable names."
                 ),
                 "inputSchema": _schema({"function": FUNCTION}, ["function"]),
             }
@@ -81,14 +82,14 @@ TOOL_CONFIG = {
             "toolSpec": {
                 "name": "get_iam_policy_summary",
                 "description": (
-                    "Permisos del rol de una función: acciones y recursos de sus políticas. "
-                    "Con action y resource, simula si el rol puede hacer esa acción."
+                    "Permissions of a function's role: actions and resources of its policies. "
+                    "With action and resource, simulates whether the role can do that action."
                 ),
                 "inputSchema": _schema(
                     {
                         "role": ROLE,
-                        "action": {"type": "string", "description": "Ej.: dynamodb:UpdateItem"},
-                        "resource": {"type": "string", "description": "ARN del recurso"},
+                        "action": {"type": "string", "description": "E.g. dynamodb:UpdateItem"},
+                        "resource": {"type": "string", "description": "Resource ARN"},
                     },
                     ["role"],
                 ),
@@ -98,16 +99,16 @@ TOOL_CONFIG = {
             "toolSpec": {
                 "name": "search_runbooks",
                 "description": (
-                    "Busca en los runbooks del equipo (síntomas, cómo confirmar, causas, "
-                    "solución). Describe los síntomas en inglés con los textos exactos de "
-                    "logs y métricas. Devuelve los runbooks más parecidos con sus secciones."
+                    "Searches the team's runbooks (symptoms, how to confirm, causes, fix). "
+                    "Describe the symptoms with the exact log and metric texts. Returns the "
+                    "closest runbooks with their sections."
                 ),
                 "inputSchema": _schema(
                     {
-                        "query": {"type": "string", "description": "Síntomas a buscar"},
+                        "query": {"type": "string", "description": "Symptoms to search for"},
                         "k": {
                             "type": "integer",
-                            "description": f"Runbooks a devolver, máximo {MAX_RUNBOOKS}",
+                            "description": f"Runbooks to return, at most {MAX_RUNBOOKS}",
                         },
                     },
                     ["query"],
@@ -139,7 +140,7 @@ def _s3vectors():
 
 def _project_name(value) -> str:
     if not isinstance(value, str) or not value.startswith(PROJECT_PREFIX):
-        raise ToolInputError(f"Solo se permiten recursos que empiecen por {PROJECT_PREFIX}")
+        raise ToolInputError(f"Only resources starting with {PROJECT_PREFIX} are allowed")
     return value
 
 
@@ -158,7 +159,7 @@ def get_metrics(args: dict, until: datetime):
     function = _project_name(args.get("function"))
     metric, stat = args.get("metric"), args.get("stat")
     if metric not in METRIC_NAMES or stat not in STATS:
-        raise ToolInputError(f"metric debe ser uno de {METRIC_NAMES} y stat uno de {STATS}")
+        raise ToolInputError(f"metric must be one of {METRIC_NAMES} and stat one of {STATS}")
     return evidence.get_metrics(function, _since(args, until), until, [(metric, stat)])
 
 
@@ -225,7 +226,7 @@ def group_by_runbook(hits: list[dict], k: int) -> list[dict]:
 def search_runbooks(args: dict, until: datetime):
     query = args.get("query")
     if not isinstance(query, str) or not query.strip():
-        raise ToolInputError("query debe ser un texto con los síntomas")
+        raise ToolInputError("query must be a text with the symptoms")
     k = max(1, min(int(args.get("k", MAX_RUNBOOKS)), MAX_RUNBOOKS))
     response = _s3vectors().query_vectors(
         vectorBucketName=RUNBOOKS_BUCKET,
@@ -251,7 +252,7 @@ def run(name: str, args: dict, until: datetime) -> tuple[dict, str]:
     """Ejecuta una herramienta. Devuelve (contenido para el modelo, "success" o "error")."""
     handler = HANDLERS.get(name)
     if handler is None:
-        return {"error": f"Herramienta desconocida: {name}"}, "error"
+        return {"error": f"Unknown tool: {name}"}, "error"
     try:
         return {"result": handler(args, until)}, "success"
     except Exception as err:  # el modelo ve el error y puede corregir la petición
