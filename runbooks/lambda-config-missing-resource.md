@@ -11,6 +11,7 @@ Category: configuration. Service: AWS Lambda.
 
 ## How to confirm
 - `get_function_config`: `last_modified` is a few minutes before the errors started, and `env_var_names` shows which variables the function has (a missing one points to the cause).
+- `check_resource` with the table name from the `AccessDenied` message: `exists: false` confirms a wrong name, and `project_tables` shows the right one.
 - Compare the resource name the function uses (for example `TABLE_NAME`) with the resources that really exist (`aws dynamodb list-tables`).
 - The deploy pipeline did not run at that time: the change was made by hand or by a script, outside Terraform.
 

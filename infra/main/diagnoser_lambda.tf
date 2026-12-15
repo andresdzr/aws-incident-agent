@@ -63,6 +63,18 @@ data "aws_iam_policy_document" "diagnoser" {
   }
 
   statement {
+    sid       = "CheckProjectTables"
+    actions   = ["dynamodb:DescribeTable"]
+    resources = ["arn:aws:dynamodb:${var.region}:${local.account_id}:table/${var.project}-*"]
+  }
+
+  statement {
+    sid       = "ListTables"
+    actions   = ["dynamodb:ListTables"]
+    resources = ["*"] # ListTables no admite permisos por recurso
+  }
+
+  statement {
     sid       = "ReadMetrics"
     actions   = ["cloudwatch:GetMetricData"]
     resources = ["*"] # GetMetricData no admite permisos por recurso

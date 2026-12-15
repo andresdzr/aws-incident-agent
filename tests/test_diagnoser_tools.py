@@ -97,6 +97,45 @@ def test_iam_simulation_denies_missing_action(iam_role, monkeypatch):
     assert calls[0]["PolicySourceArn"].endswith(f"role/{iam_role}")
 
 
+@pytest.fixture
+def items_table(aws_env):
+    with mock_aws():
+        tools._dynamodb.cache_clear()
+        boto3.client("dynamodb").create_table(
+            TableName="incident-agent-items",
+            KeySchema=[{"AttributeName": "id", "KeyType": "HASH"}],
+            AttributeDefinitions=[{"AttributeName": "id", "AttributeType": "S"}],
+            BillingMode="PAY_PER_REQUEST",
+        )
+        yield "incident-agent-items"
+        tools._dynamodb.cache_clear()
+
+
+def test_check_resource_existing_table(items_table):
+    content, status = tools.run("check_resource", {"table": items_table}, NOW)
+
+    assert status == "success"
+    assert content["result"] == {"table": items_table, "exists": True, "status": "ACTIVE"}
+
+
+def test_check_resource_missing_table_lists_project_tables(items_table):
+    arn = "arn:aws:dynamodb:eu-west-1:123456789012:table/incident-agent-items-v2"
+
+    content, status = tools.run("check_resource", {"table": arn}, NOW)
+
+    assert status == "success"
+    result = content["result"]
+    assert result["table"] == "incident-agent-items-v2"  # el ARN se reduce al nombre
+    assert result["exists"] is False
+    assert result["project_tables"] == [items_table]  # test-diagnoses no es del proyecto
+
+
+def test_check_resource_rejects_tables_outside_project(items_table):
+    content, status = tools.run("check_resource", {"table": "otra-tabla"}, NOW)
+    assert status == "error"
+    assert "incident-agent-" in content["error"]
+
+
 HITS = [
     {"distance": 0.40, "metadata": {"runbook": "a", "seccion": "Fix", "texto": "A fix"}},
     {"distance": 0.45, "metadata": {"runbook": "b", "seccion": "Symptoms", "texto": "B sym"}},
