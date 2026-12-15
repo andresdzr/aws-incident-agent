@@ -3,7 +3,7 @@
 Category: timeout. Service: AWS Lambda.
 
 ## Symptoms
-- `REPORT` line shows `Max Memory Used` equal or close to `Memory Size`.
+- `REPORT` lines show `Max Memory Used` at 90% or more of `Memory Size` (for example 118 MB of 128 MB), together with timeouts, out-of-memory errors or a clear rise in `Duration`. Memory use below 90% with no errors is normal and is not a cause.
 - `Duration` grows steadily, sometimes ending in `Status: timeout`.
 - Possible crash lines: `Runtime.OutOfMemory`, `Runtime exited with error: signal: killed`.
 

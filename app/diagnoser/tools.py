@@ -98,6 +98,21 @@ TOOL_CONFIG = {
         },
         {
             "toolSpec": {
+                "name": "check_resource",
+                "description": (
+                    "Checks whether a DynamoDB table exists (name or ARN, incident-agent-*). "
+                    "If it does not exist, also lists the project's tables that do exist. "
+                    "Use it before blaming a missing permission on a table: IAM is checked "
+                    "before existence, so a wrong table name also shows as AccessDenied."
+                ),
+                "inputSchema": _schema(
+                    {"table": {"type": "string", "description": "Table name or ARN"}},
+                    ["table"],
+                ),
+            }
+        },
+        {
+            "toolSpec": {
                 "name": "search_runbooks",
                 "description": (
                     "Searches the team's runbooks (symptoms, how to confirm, causes, fix). "
@@ -127,6 +142,11 @@ class ToolInputError(ValueError):
 @functools.cache
 def _iam():
     return boto3.client("iam")
+
+
+@functools.cache
+def _dynamodb():
+    return boto3.client("dynamodb")
 
 
 @functools.cache
@@ -198,6 +218,24 @@ def get_iam_policy_summary(args: dict, until: datetime):
     return summary
 
 
+def check_resource(args: dict, until: datetime):
+    value = args.get("table")
+    if isinstance(value, str) and ":table/" in value:
+        value = value.split(":table/", 1)[1].split("/", 1)[0]  # ARN -> nombre
+    table = _project_name(value)
+    dynamodb = _dynamodb()
+    try:
+        status = dynamodb.describe_table(TableName=table)["Table"]["TableStatus"]
+        return {"table": table, "exists": True, "status": status}
+    except dynamodb.exceptions.ResourceNotFoundException:
+        names = dynamodb.list_tables(Limit=100)["TableNames"]
+        return {
+            "table": table,
+            "exists": False,
+            "project_tables": [n for n in names if n.startswith(PROJECT_PREFIX)],
+        }
+
+
 def _embed(text: str) -> list[float]:
     response = _bedrock().invoke_model(
         modelId=EMBED_MODEL_ID,
@@ -245,6 +283,7 @@ HANDLERS = {
     "get_metrics": get_metrics,
     "get_function_config": get_function_config,
     "get_iam_policy_summary": get_iam_policy_summary,
+    "check_resource": check_resource,
     "search_runbooks": search_runbooks,
 }
 
