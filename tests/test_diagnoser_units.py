@@ -263,3 +263,10 @@ def test_with_rag_the_prompt_keeps_runbook_steps():
     assert "search_runbooks" in llm.tools_prompt(use_rag=True)
     names = [t["toolSpec"]["name"] for t in llm.tool_config(use_rag=True)["tools"]]
     assert "search_runbooks" in names
+
+
+def test_prompt_separates_code_errors_from_configuration():
+    for use_rag in (True, False):
+        prompt = llm.tools_prompt(use_rag)
+        assert "os.environ" in prompt and "error_codigo" in prompt
+    assert "not from the title of a runbook" in llm.tools_prompt(use_rag=True)
