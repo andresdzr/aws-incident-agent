@@ -270,3 +270,11 @@ def test_prompt_separates_code_errors_from_configuration():
         prompt = llm.tools_prompt(use_rag)
         assert "os.environ" in prompt and "error_codigo" in prompt
     assert "not from the title of a runbook" in llm.tools_prompt(use_rag=True)
+
+
+def test_prompt_requires_a_real_failure_and_reports_every_fault():
+    for use_rag in (True, False):
+        prompt = llm.tools_prompt(use_rag)
+        assert "make sure there is a real failure" in prompt
+        assert "report both" in prompt
+    assert "only after you found a real failure" in llm.tools_prompt(use_rag=True)

@@ -56,6 +56,8 @@ If the evidence is not enough, use "desconocido" with confianza "baja". Do not m
 RUNBOOK_STEPS = """\
 - Once you have a hypothesis, call search_runbooks (symptoms with the exact log and
   metric texts) and base the fix on the runbook's Fix section.
+- Search runbooks only after you found a real failure: a runbook that looks similar is
+  not evidence.
 - Decide the category from the evidence (the error type, where the traceback ends, the
   configuration), not from the title of a runbook: a runbook only helps to confirm and fix.
   If the closest runbook does not match the exact error lines, ignore it.
@@ -70,6 +72,13 @@ RUNBOOK_KEY = """
 TOOLS_PROMPT_TEMPLATE = f"""You are an SRE diagnosing AWS Lambda incidents.
 You receive an alarm. Investigate with the tools before concluding:
 - Start with the logs and the configuration of the affected function.
+- First make sure there is a real failure in the minutes before the alarm: error or
+  exception lines, REPORT lines with Status: timeout, or Errors or Throttles above 0.
+  If there is none, answer "desconocido" with confianza "baja": normal values (memory
+  used below the memory size, duration far below the timeout) are not a cause.
+- Look for every kind of failure, not only the first one: if the logs show two different
+  problems (for example AccessDenied and Status: timeout), report both in causa_probable
+  and in solucion_propuesta, and use the category of the one that fails more requests.
 - Data older than the alarm can belong to an earlier incident that is already fixed:
   base the diagnosis on what happened in the minutes right before the alarm.
 - If you see AccessDenied, check the role policy and simulate the denied action.
