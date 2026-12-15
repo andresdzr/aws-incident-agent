@@ -10,4 +10,4 @@ line-length = 100
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["alarm", "evidence", "llm", "notify", "store", "tools", "ingest_runbooks", "demo_faults", "demo_limits", "scenarios", "run"]
+known-first-party = ["alarm", "evidence", "llm", "notify", "store", "tools", "ingest_runbooks", "demo_faults", "demo_limits", "scenarios", "run", "report"]

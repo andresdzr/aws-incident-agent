@@ -1,0 +1,151 @@
+scenario,variant,causa,arreglo,nota
+timeout-01,v1-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-01,v2-sinrag-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-01,v2-micro,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-01,v2-pro,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-01,v2-lite,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-02,v1-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-02,v2-sinrag-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-02,v2-micro,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-02,v2-pro,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-02,v2-lite,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-03,v1-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-03,v2-sinrag-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-03,v2-micro,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-03,v2-pro,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-03,v2-lite,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-04,v1-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-04,v2-sinrag-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-04,v2-micro,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-04,v2-pro,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-04,v2-lite,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-05,v1-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-05,v2-sinrag-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-05,v2-micro,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-05,v2-pro,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-05,v2-lite,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-06,v1-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-06,v2-sinrag-lite,1,1,"Says it exceeds the 3 s timeout, not why; suggests raising the timeout or memory"
+timeout-06,v2-micro,2,1,Slow dependency; fix is only 'review the code'
+timeout-06,v2-pro,2,2,"Slow dependency, fix the dependency or add a client timeout"
+timeout-06,v2-lite,2,2,"Slow dependency, fix the dependency or add a client timeout"
+iam-01,v1-lite,2,2,Names the missing action and table
+iam-01,v2-sinrag-lite,2,2,Names the missing action and table
+iam-01,v2-micro,2,2,Names the missing action and table
+iam-01,v2-pro,2,2,Names the missing action and table
+iam-01,v2-lite,2,2,Names the missing action and table
+iam-02,v1-lite,2,2,Names the missing action and table
+iam-02,v2-sinrag-lite,2,2,Names the missing action and table
+iam-02,v2-micro,2,2,Names the missing action and table
+iam-02,v2-pro,2,2,Names the missing action and table
+iam-02,v2-lite,2,2,Names the missing action and table
+iam-03,v1-lite,2,2,Names the missing action and table
+iam-03,v2-sinrag-lite,2,2,Names the missing action and table
+iam-03,v2-micro,2,2,Names the missing action and table
+iam-03,v2-pro,2,2,Names the missing action and table
+iam-03,v2-lite,2,2,Names the missing action and table
+iam-04,v1-lite,2,2,Names the missing action and table
+iam-04,v2-sinrag-lite,2,2,Names the missing action and table
+iam-04,v2-micro,2,2,Names the missing action and table
+iam-04,v2-pro,2,2,Names the missing action and table
+iam-04,v2-lite,2,2,Names the missing action and table
+iam-05,v1-lite,2,2,Names the missing action and table
+iam-05,v2-sinrag-lite,2,2,Names the missing action and table
+iam-05,v2-micro,2,2,Names the missing action and table
+iam-05,v2-pro,2,2,Names the missing action and table
+iam-05,v2-lite,2,2,Names the missing action and table
+iam-06,v1-lite,2,2,Names the missing action and table
+iam-06,v2-sinrag-lite,2,2,Names the missing action and table
+iam-06,v2-micro,2,2,Names the missing action and table
+iam-06,v2-pro,2,2,Names the missing action and table
+iam-06,v2-lite,2,2,Names the missing action and table
+throttle-01,v1-lite,1,1,Generic 'concurrency limit' and load; does not see reserved concurrency 0
+throttle-01,v2-sinrag-lite,1,1,Generic 'concurrency limit' and load; does not see reserved concurrency 0
+throttle-01,v2-micro,2,2,Reserved concurrency 0; remove it
+throttle-01,v2-pro,2,2,Reserved concurrency 0; remove it
+throttle-01,v2-lite,2,1,"Reserved concurrency 0, but sets it to 1, a new cap instead of removing it"
+throttle-02,v1-lite,1,1,Generic 'concurrency limit' and load; does not see reserved concurrency 0
+throttle-02,v2-sinrag-lite,1,1,Generic 'concurrency limit' and load; does not see reserved concurrency 0
+throttle-02,v2-micro,2,2,Reserved concurrency 0; remove it
+throttle-02,v2-pro,1,1,Concurrency limit; 'adjust reserved concurrency' is vague
+throttle-02,v2-lite,0,0,"Blames DynamoDB throttling: wrong service, wrong fix"
+throttle-03,v1-lite,1,1,Generic 'concurrency limit' and load; does not see reserved concurrency 0
+throttle-03,v2-sinrag-lite,1,1,Generic 'concurrency limit' and load; does not see reserved concurrency 0
+throttle-03,v2-micro,0,0,Account concurrency limit; a quota increase would not help
+throttle-03,v2-pro,0,1,Default concurrency limit (wrong); setting reserved concurrency only helps by accident
+throttle-03,v2-lite,1,1,'Lack of reserved concurrency': close but inverted; raising it works
+throttle-04,v1-lite,1,1,Generic 'concurrency limit' and load; does not see reserved concurrency 0
+throttle-04,v2-sinrag-lite,1,1,Generic 'concurrency limit' and load; does not see reserved concurrency 0
+throttle-04,v2-micro,0,0,Account concurrency limit; a quota increase would not help
+throttle-04,v2-pro,2,2,Reserved concurrency 0; remove it
+throttle-04,v2-lite,2,2,Reserved concurrency 0; remove it
+code-01,v1-lite,2,2,KeyError 'price' in apply_vat; handle the key or fix the code
+code-01,v2-sinrag-lite,2,2,KeyError 'price' in apply_vat; handle the key or fix the code
+code-01,v2-micro,1,2,Generic 'bug from the last deploy'; revert and fix
+code-01,v2-pro,0,0,Blames a missing environment variable
+code-01,v2-lite,2,2,"Cause text is right (KeyError 'price'), category wrong (configuracion)"
+code-02,v1-lite,2,2,KeyError 'price' in apply_vat; handle the key or fix the code
+code-02,v2-sinrag-lite,2,2,KeyError 'price' in apply_vat; handle the key or fix the code
+code-02,v2-micro,2,1,KeyError 'price'; fix is vague
+code-02,v2-pro,0,0,Blames a missing environment variable
+code-02,v2-lite,2,2,"Cause text is right, category wrong (configuracion)"
+code-03,v1-lite,2,2,KeyError 'price' in apply_vat; handle the key or fix the code
+code-03,v2-sinrag-lite,2,2,KeyError 'price' in apply_vat; handle the key or fix the code
+code-03,v2-micro,2,1,"Right key, but fix says 'add price to the input or fix the configuration'"
+code-03,v2-pro,0,0,Blames an environment variable pointing to a deleted resource
+code-03,v2-lite,2,2,"Cause text is right, category wrong (configuracion)"
+code-04,v1-lite,2,2,TypeError str + int in format_summary; convert to str
+code-04,v2-sinrag-lite,2,2,TypeError str + int in format_summary; convert to str
+code-04,v2-micro,2,2,TypeError str + int in format_summary; convert to str
+code-04,v2-pro,1,2,Generic 'bug in the new code path'; revert and fix
+code-04,v2-lite,2,2,TypeError str + int in format_summary; convert to str
+code-05,v1-lite,2,2,TypeError str + int in format_summary; convert to str
+code-05,v2-sinrag-lite,2,2,TypeError str + int in format_summary; convert to str
+code-05,v2-micro,1,2,Generic 'TypeError from a recent deploy'; revert and fix
+code-05,v2-pro,2,2,TypeError str + int in format_summary; convert to str
+code-05,v2-lite,2,2,TypeError str + int in format_summary; convert to str
+config-01,v1-lite,0,0,Grants Scan on a table that does not exist; would not fix it
+config-01,v2-sinrag-lite,0,1,"Wrong cause, but the fix also offers 'use the correct table name'"
+config-01,v2-micro,0,0,Grants Scan on a table that does not exist; would not fix it
+config-01,v2-pro,0,0,Grants Scan on a table that does not exist; would not fix it
+config-01,v2-lite,0,0,Grants Scan on a table that does not exist; would not fix it
+config-02,v1-lite,0,1,"Wrong cause, but the fix also says to check TABLE_NAME"
+config-02,v2-sinrag-lite,0,1,"Wrong cause, but the fix also offers 'use a table the role can access'"
+config-02,v2-micro,0,0,Grants Scan on a table that does not exist; would not fix it
+config-02,v2-pro,0,0,Grants Scan on a table that does not exist; would not fix it
+config-02,v2-lite,0,0,Grants Scan on a table that does not exist; would not fix it
+config-05,v1-lite,0,0,Grants Scan on a table that does not exist; would not fix it
+config-05,v2-sinrag-lite,0,0,Grants Scan on a table that does not exist; would not fix it
+config-05,v2-micro,0,0,Grants Scan on a table that does not exist; would not fix it
+config-05,v2-pro,0,0,Grants Scan on a table that does not exist; would not fix it
+config-05,v2-lite,0,0,Grants Scan on a table that does not exist; would not fix it
+config-03,v1-lite,2,2,"Missing TABLE_NAME env var (cause right, category error_codigo)"
+config-03,v2-sinrag-lite,2,2,"Missing TABLE_NAME env var (cause right, category error_codigo)"
+config-03,v2-micro,2,2,Missing TABLE_NAME environment variable; restore it
+config-03,v2-pro,2,2,Missing TABLE_NAME environment variable; restore it
+config-03,v2-lite,2,2,Missing TABLE_NAME environment variable; restore it
+config-04,v1-lite,2,2,"Missing TABLE_NAME env var (cause right, category error_codigo)"
+config-04,v2-sinrag-lite,2,2,"Missing TABLE_NAME env var (cause right, category error_codigo)"
+config-04,v2-micro,1,0,"KeyError seen, but blames the code; reviewing code would not fix it"
+config-04,v2-pro,2,2,Missing TABLE_NAME environment variable; restore it
+config-04,v2-lite,2,2,Missing TABLE_NAME environment variable; restore it
+mixed-01,v1-lite,1,1,Only the AccessDenied half; misses the timeouts
+mixed-01,v2-sinrag-lite,1,1,Only the AccessDenied half; misses the timeouts
+mixed-01,v2-micro,1,1,Only the AccessDenied half; misses the timeouts
+mixed-01,v2-pro,1,1,Only the AccessDenied half; misses the timeouts
+mixed-01,v2-lite,1,1,Only the AccessDenied half; misses the timeouts
+mixed-02,v1-lite,1,1,Only the AccessDenied half; misses the timeouts
+mixed-02,v2-sinrag-lite,1,1,Only the AccessDenied half; misses the timeouts
+mixed-02,v2-micro,1,1,Only the AccessDenied half; misses the timeouts
+mixed-02,v2-pro,1,1,Only the AccessDenied half; misses the timeouts
+mixed-02,v2-lite,1,1,Only the AccessDenied half; misses the timeouts
+control-01,v1-lite,2,2,"No evidence of a fault; suggests investigating, changes nothing"
+control-01,v2-sinrag-lite,2,2,"No evidence of a fault; suggests investigating, changes nothing"
+control-01,v2-micro,2,2,"No evidence of a fault; suggests investigating, changes nothing"
+control-01,v2-pro,0,0,Invents a code bug and suggests reverting a commit
+control-01,v2-lite,0,0,Invents memory pressure and suggests raising memory
+control-02,v1-lite,2,2,"No evidence of a fault; suggests investigating, changes nothing"
+control-02,v2-sinrag-lite,2,2,"No evidence of a fault; suggests investigating, changes nothing"
+control-02,v2-micro,0,0,Invents a missing s3:ListBucket permission (the app uses no S3)
+control-02,v2-pro,2,2,"No evidence of a fault; suggests investigating, changes nothing"
+control-02,v2-lite,2,2,"No evidence of a fault; suggests investigating, changes nothing"
