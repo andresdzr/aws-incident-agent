@@ -337,12 +337,18 @@ def run_scenario(aws: Aws, url: str, run_id: str, s: sc.Scenario) -> dict:
                 "alarm": alarm,
             }
             out = aws.run_variant(payload)
+            attempts = 1
+            if out.get("status") == "error":
+                # Como en producción, donde la Lambda reintenta una vez: si falla dos veces
+                # cuenta como fallo de la variante
+                out, attempts = aws.run_variant(payload), 2
             summary = {
                 "pk": out.get("pk"),
                 "status": out.get("status"),
                 **summarize(out.get("result", {})),
             }
             summary["version"], summary["modelo"] = variant, model
+            summary["intentos"] = attempts
             record["variants"].append(summary)
             outcome = summary["categoria"] or summary["error"]
             log(f"{s.id}: {variant} {model.split('.')[2]} -> {outcome}")
